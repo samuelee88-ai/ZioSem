@@ -1,0 +1,2028 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="ZioSem: la tua TV in un'app. Playlist IPTV, film e serie da Google Drive e YouTube, gratis, con account facoltativo per sincronizzare tra dispositivi.">
+<link rel="icon" href="data:,">
+<title>ZioSem — Live TV, Film e Serie, YouTube</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://www.youtube.com/iframe_api"></script>
+<style>
+:root{
+  --bg:#0d0a09;--panel:#1a1413;--panel2:#221917;
+  --ink:#f6efe4;--muted:#c9bba9;--faint:#9a8a78;
+  --coral:#ff4b33;--coral2:#ff6a3d;--amber:#ffb03a;--teal:#2dd4bf;
+  --line:rgba(246,239,228,.13);--line2:rgba(246,239,228,.22);--radius:20px;
+  --bottom-pad:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  --nav-h:76px;
+}
+*{box-sizing:border-box}
+html{overflow-x:clip;scroll-behavior:smooth}
+body{margin:0;color:var(--ink);overflow-x:clip;
+  background:radial-gradient(760px 420px at 15% -4%,rgba(255,75,51,.16),transparent 62%),radial-gradient(680px 420px at 90% 4%,rgba(45,212,191,.08),transparent 60%),var(--bg);
+  font-family:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16.5px;line-height:1.55;-webkit-font-smoothing:antialiased;
+  padding-bottom:calc(var(--nav-h) + var(--bottom-pad) + 10px)}
+::selection{background:var(--coral);color:#fff}
+h1,h2,h3{font-family:"Bricolage Grotesque","Archivo",sans-serif;line-height:1.05;margin:0;letter-spacing:-.01em}
+p{margin:0}a{color:inherit}
+button{font:inherit;cursor:pointer;color:inherit;background:none;border:0}
+input,select,textarea{font:inherit;color:var(--ink);min-width:0}
+:focus-visible{outline:2px solid var(--amber);outline-offset:3px;border-radius:6px}
+.wrap{width:min(1180px,100% - 40px);margin-inline:auto}
+[hidden]{display:none!important}
+
+/* header */
+.topbar{position:sticky;top:0;z-index:30;background:rgba(13,10,9,.86);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.topbar-in{display:flex;align-items:center;gap:14px;padding:13px 0}
+.brand{display:flex;align-items:center;gap:10px;font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:1.4rem;letter-spacing:-.02em;margin-right:auto}
+.brand .mark{width:38px;height:38px;flex:none;border-radius:11px;display:grid;place-items:center;background:linear-gradient(135deg,var(--coral),var(--amber));box-shadow:0 6px 22px rgba(255,75,51,.35)}
+.brand em{font-style:normal;color:var(--amber)}
+.free-pill{font-family:"IBM Plex Mono",monospace;font-size:.78rem;font-weight:600;letter-spacing:.06em;color:var(--teal);border:1px solid rgba(45,212,191,.45);background:rgba(45,212,191,.08);padding:8px 14px;border-radius:999px;white-space:nowrap}
+
+/* bottom nav / side rail */
+.app-nav{position:fixed;z-index:40;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);
+  background:rgba(20,14,13,.96);backdrop-filter:blur(16px);border-top:1px solid var(--line2);
+  padding:6px 6px calc(6px + var(--bottom-pad))}
+.app-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:60px;
+  border-radius:14px;color:var(--faint);font-size:.74rem;font-weight:600;line-height:1.15;padding:6px 2px}
+.app-nav button svg{flex:none}
+.app-nav button.active{color:#1c0d08;background:linear-gradient(120deg,var(--coral),var(--amber))}
+.app-nav .nav-brand{display:none}
+
+main{padding:30px 0 8px}
+.view-head{margin-bottom:22px}
+.view-head h1{font-size:clamp(2rem,6.5vw,3.2rem);font-weight:800}
+.view-head h1 .grad{background:linear-gradient(95deg,var(--coral) 5%,var(--amber) 70%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.view-head p{color:var(--muted);font-size:1.05rem;margin-top:10px;max-width:640px}
+.view-head p strong{color:var(--ink)}
+.section-title{font-size:1.5rem;font-weight:800;margin:34px 0 6px}
+.section-sub{color:var(--muted);font-size:.96rem;max-width:760px}
+
+/* continua a guardare */
+.continue{border:1px solid rgba(255,176,58,.35);background:linear-gradient(135deg,rgba(255,75,51,.09),rgba(255,176,58,.05) 55%,rgba(45,212,191,.05)),var(--panel);border-radius:var(--radius);padding:20px}
+.continue-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.continue-head h2{font-size:1.5rem;font-weight:800;margin-right:auto}
+.continue-privacy{color:var(--muted);font-size:.93rem;margin-top:6px;max-width:760px}
+.continue-empty{color:var(--muted);font-size:.96rem;margin-top:14px;border:1px dashed var(--line2);border-radius:14px;padding:16px 18px}
+.continue-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:14px;margin-top:16px}
+.continue-card{position:relative;border:1px solid var(--line2);border-radius:18px;background:rgba(16,12,11,.65);overflow:hidden;box-shadow:0 16px 38px rgba(0,0,0,.35)}
+.continue-card:hover{border-color:var(--amber)}
+.continue-main{display:block;width:100%;text-align:left;padding:0}
+.continue-poster{position:relative;display:block;aspect-ratio:16/9;background:radial-gradient(320px 160px at 50% 0%,rgba(255,75,51,.28),transparent 65%),linear-gradient(135deg,#2a1c17,#14100e);overflow:hidden}
+.continue-poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.continue-poster .poster-logo{object-fit:contain;padding:26px;background:rgba(246,239,228,.06)}
+.continue-poster .poster-icon{position:absolute;inset:0;display:grid;place-items:center;color:var(--amber)}
+.continue-poster::after{content:"";position:absolute;inset:auto 0 0;height:55%;background:linear-gradient(transparent,rgba(0,0,0,.55))}
+.continue-play{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--coral),var(--amber));color:#1c0d08;box-shadow:0 10px 28px rgba(255,75,51,.45);border:2px solid rgba(255,255,255,.65)}
+.continue-body{display:block;padding:14px 16px 16px}
+.continue-poster .continue-badge{position:absolute;z-index:2;top:10px;left:10px;margin:0;background:rgba(10,8,8,.78)}
+.continue-badge{display:inline-block;font-family:"IBM Plex Mono",monospace;font-size:.7rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;padding:4px 9px;border-radius:999px;border:1px solid var(--line2);color:var(--amber)}
+.continue-badge.youtube{color:#ff8a76;border-color:rgba(255,75,51,.5)}
+.continue-badge.iptv{color:var(--teal);border-color:rgba(45,212,191,.45)}
+.continue-badge.drive{color:#8ee8db;border-color:rgba(45,212,191,.35)}
+.continue-title{display:block;font-weight:700;font-size:1.02rem;line-height:1.35;overflow-wrap:anywhere}
+.continue-meta{display:block;color:var(--faint);font-size:.86rem;margin-top:5px}
+.continue-resume{display:block;color:var(--amber);font-weight:700;font-size:.93rem;margin-top:9px}
+.continue-progress{display:block;height:5px;border-radius:999px;background:rgba(246,239,228,.14);margin-top:11px;overflow:hidden}
+.continue-progress span{display:block;height:100%;background:linear-gradient(90deg,var(--coral),var(--amber));border-radius:999px}
+.continue-remove{position:absolute;z-index:3;top:8px;right:8px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;background:rgba(10,8,8,.72);font-size:1.15rem;line-height:1}
+.continue-remove:hover{background:rgba(255,75,51,.85)}
+.clear-history{min-height:44px;padding:9px 16px;border-radius:999px;border:1px solid var(--line2);font-weight:600;font-size:.92rem}
+.clear-history:hover{border-color:var(--coral);color:#ff8a76}
+
+/* home shortcuts */
+.shortcut-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:12px;margin-top:16px}
+.shortcut-card,.recent-card{text-align:left;border:1px solid var(--line2);border-radius:16px;background:var(--panel);padding:18px;min-height:92px;display:flex;flex-direction:column;justify-content:center;gap:5px;width:100%}
+.shortcut-card:hover,.recent-card:hover{border-color:var(--amber)}
+.shortcut-card b,.recent-card b{font-family:"Bricolage Grotesque",sans-serif;font-size:1.08rem;overflow-wrap:anywhere}
+.shortcut-card span,.recent-card span{color:var(--faint);font-size:.9rem}
+.big-shortcuts{display:grid;gap:12px;margin-top:16px}
+.big-card{text-align:left;border-radius:18px;padding:22px;border:1px solid var(--line2);background:var(--panel);display:flex;align-items:center;gap:16px;min-height:96px;width:100%}
+.big-card:hover{border-color:var(--amber)}
+.big-card .ic{width:54px;height:54px;flex:none;border-radius:15px;display:grid;place-items:center;background:rgba(255,176,58,.12);color:var(--amber)}
+.big-card b{font-family:"Bricolage Grotesque",sans-serif;font-size:1.25rem;display:block}
+.big-card span{color:var(--muted);font-size:.95rem;display:block;margin-top:2px}
+.big-card .arrow{margin-left:auto;color:var(--faint);flex:none}
+
+/* panels & forms */
+.hub-grid{display:grid;gap:26px}.hub-grid>*{min-width:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:24px;max-width:100%}
+.panel h3{font-size:1.35rem;font-weight:700;margin-bottom:8px}
+.panel .hint{color:var(--muted);font-size:.97rem;margin-bottom:18px}
+.field{margin-bottom:16px}
+.field label{display:block;font-weight:600;font-size:.95rem;margin-bottom:8px}
+.field label small{color:var(--faint);font-weight:400}
+input[type="url"],input[type="text"],input[type="search"],input[type="email"],input[type="password"],textarea,select{
+  width:100%;min-height:52px;padding:13px 16px;border-radius:14px;background:#100c0b;border:1px solid var(--line2);font-size:1rem}
+textarea{min-height:104px;resize:vertical;font-family:"IBM Plex Mono",monospace;font-size:.86rem;line-height:1.5}
+input::placeholder,textarea::placeholder{color:#7d6f5f}
+input:focus,textarea:focus,select:focus{border-color:var(--amber);outline:none;box-shadow:0 0 0 3px rgba(255,176,58,.18)}
+input:disabled{opacity:.55}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:13px 26px;border-radius:999px;font-weight:700;font-size:1rem;border:1px solid transparent;text-align:center}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:linear-gradient(120deg,var(--coral),var(--coral2) 55%,var(--amber));color:#1c0d08;box-shadow:0 12px 34px rgba(255,75,51,.28)}
+.btn-primary:hover{filter:brightness(1.07)}
+.btn-ghost{border-color:var(--line2);color:var(--ink);background:rgba(246,239,228,.04)}
+.btn-ghost:hover{border-color:var(--amber);color:var(--amber)}
+.btn[disabled]{opacity:.5;cursor:not-allowed;box-shadow:none}
+.btn-row{display:flex;flex-wrap:wrap;gap:10px}.btn-row .btn{flex:1 1 auto}
+.file-btn{position:relative;overflow:hidden}
+.file-btn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.divider{display:flex;align-items:center;gap:14px;color:var(--faint);font-size:.86rem;margin:20px 0;font-family:"IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.14em}
+.divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
+.status{margin-top:16px;border-radius:14px;padding:13px 16px;font-size:.95rem;display:none;border:1px solid var(--line)}
+.status.show{display:block}
+.status.info{background:rgba(45,212,191,.08);border-color:rgba(45,212,191,.35);color:#c9f5ee}
+.status.error{background:rgba(255,75,51,.1);border-color:rgba(255,75,51,.45);color:#ffd9d2}
+.status.ok{background:rgba(255,176,58,.1);border-color:rgba(255,176,58,.4);color:#f7e3bd}
+
+/* player */
+.player-shell{background:#000;border:1px solid var(--line2);border-radius:var(--radius);overflow:hidden;box-shadow:0 30px 70px rgba(0,0,0,.5);max-width:100%}
+.player-frame{position:relative;aspect-ratio:16/9;background:radial-gradient(500px 260px at 50% 0%,rgba(255,75,51,.18),transparent 65%),#0a0808}
+.player-frame.folder-mode{aspect-ratio:auto;height:min(640px,74vh);min-height:460px;background:#fff}
+.player-frame video,.player-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+#ytPlayerHost{position:absolute;inset:0}#ytPlayerHost iframe{width:100%;height:100%}
+.view-toggle{display:inline-flex;border:1px solid var(--line2);border-radius:999px;padding:3px;gap:2px;background:rgba(246,239,228,.04)}
+.view-toggle button{min-height:42px;padding:8px 16px;border-radius:999px;font-weight:600;font-size:.92rem;color:var(--muted)}
+.view-toggle button[aria-pressed="true"]{background:linear-gradient(120deg,var(--coral),var(--amber));color:#1c0d08}
+a.icon-btn{text-decoration:none}
+.player-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:26px;color:var(--muted)}
+.player-empty .ring{width:72px;height:72px;border-radius:50%;border:1px solid var(--line2);display:grid;place-items:center;background:rgba(246,239,228,.04)}
+.player-empty b{color:var(--ink);font-family:"Bricolage Grotesque",sans-serif;font-size:1.15rem}
+.player-empty p{font-size:.93rem;max-width:38ch}
+.player-bar{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--panel);border-top:1px solid var(--line);flex-wrap:wrap}
+.now-playing{flex:1 1 160px;min-width:0}
+.now-playing small{display:block;color:var(--faint);font-family:"IBM Plex Mono",monospace;font-size:.72rem;letter-spacing:.16em;text-transform:uppercase}
+.now-playing b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:1.02rem}
+.icon-btn{min-height:48px;padding:10px 18px;border-radius:999px;border:1px solid var(--line2);font-weight:600;display:inline-flex;align-items:center;gap:8px;background:rgba(246,239,228,.04)}
+.icon-btn:hover{border-color:var(--amber);color:var(--amber)}
+
+/* channels */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 4px}
+.chip{min-height:44px;padding:9px 16px;border-radius:999px;border:1px solid var(--line2);font-weight:600;font-size:.92rem;color:var(--muted);background:rgba(246,239,228,.04)}
+.chip:hover{border-color:var(--amber);color:var(--ink)}
+.chip.active{background:linear-gradient(120deg,var(--coral),var(--amber));color:#1c0d08;border-color:transparent}
+.chan-tools{display:grid;gap:10px;margin:16px 0 14px}
+.chan-count{color:var(--faint);font-size:.9rem;font-family:"IBM Plex Mono",monospace}
+.chan-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:8px;max-height:560px;overflow-y:auto;padding-right:4px;scrollbar-width:thin;margin-top:12px}
+.chan{display:flex;align-items:stretch;border-radius:14px;border:1px solid var(--line);background:rgba(246,239,228,.03);overflow:hidden}
+.chan:hover{border-color:var(--line2);background:rgba(246,239,228,.06)}
+.chan.active{border-color:var(--amber);background:rgba(255,176,58,.09)}
+.chan-main{display:flex;align-items:center;gap:13px;text-align:left;flex:1;min-width:0;min-height:64px;padding:10px 6px 10px 14px}
+.chan img{width:42px;height:42px;flex:none;border-radius:10px;object-fit:contain;background:rgba(246,239,228,.07);padding:4px}
+.chan .ph{width:42px;height:42px;flex:none;border-radius:10px;display:grid;place-items:center;background:linear-gradient(135deg,rgba(255,75,51,.35),rgba(255,176,58,.3));font-family:"Bricolage Grotesque",sans-serif;font-weight:800}
+.chan .meta{min-width:0;flex:1}
+.chan .meta b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.99rem}
+.chan .meta small{color:var(--faint);font-size:.84rem;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chan .live{flex:none;font-family:"IBM Plex Mono",monospace;font-size:.7rem;letter-spacing:.12em;color:var(--teal);border:1px solid rgba(45,212,191,.4);padding:3px 8px;border-radius:999px}
+.fav-btn{flex:none;width:52px;display:grid;place-items:center;font-size:1.45rem;color:var(--faint)}
+.fav-btn:hover{color:var(--amber)}
+.fav-btn.on{color:var(--amber)}
+.chan-empty{grid-column:1/-1;border:1px dashed var(--line2);border-radius:14px;padding:22px;text-align:center;color:var(--muted);font-size:.95rem}
+.steps{counter-reset:step;display:flex;flex-direction:column;gap:12px;padding:0;margin:0}
+.steps li{list-style:none;display:flex;gap:13px;align-items:flex-start;color:var(--muted);font-size:.97rem}
+.steps li::before{counter-increment:step;content:counter(step);flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-family:"IBM Plex Mono",monospace;font-size:.82rem;font-weight:600;background:rgba(255,176,58,.13);color:var(--amber);border:1px solid rgba(255,176,58,.4)}
+.steps b{color:var(--ink)}
+code.inline{font-family:"IBM Plex Mono",monospace;font-size:.85em;background:rgba(246,239,228,.08);padding:2px 7px;border-radius:6px;word-break:break-all}
+
+/* settings / safety / help / footer */
+.settings-grid{display:grid;gap:18px}
+.setting-row{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:16px 0;border-top:1px solid var(--line)}
+.setting-row:first-of-type{border-top:0}
+.setting-row .grow{flex:1 1 220px;min-width:0}
+.setting-row b{display:block}
+.setting-row span{color:var(--muted);font-size:.93rem;overflow-wrap:anywhere}
+.safety{display:flex;gap:12px;align-items:flex-start;border:1px solid rgba(255,176,58,.4);background:rgba(255,176,58,.07);border-radius:16px;padding:14px 18px;font-size:.96rem;color:#f3ddba;margin-top:26px}
+.safety svg{flex:none;margin-top:2px}.safety strong{color:var(--amber)}
+.help{margin-top:36px;max-width:820px}
+.help h2{font-size:1.6rem;font-weight:800;margin-bottom:16px}
+.faq-list{display:flex;flex-direction:column;gap:12px}
+.faq{border:1px solid var(--line);border-radius:18px;background:var(--panel);overflow:hidden}
+.faq button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:16px;text-align:left;padding:18px 22px;min-height:60px;font-weight:700;font-size:1.04rem;font-family:"Bricolage Grotesque",sans-serif}
+.faq .chev{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--line2);display:grid;place-items:center;transition:transform .3s ease,background .3s}
+.faq.open .chev{transform:rotate(180deg);background:rgba(255,176,58,.14);color:var(--amber)}
+.faq .body{max-height:0;overflow:hidden;transition:max-height .38s ease}
+.faq .body p{padding:0 22px 20px;color:var(--muted)}
+footer{margin-top:44px;border-top:1px solid var(--line);padding:22px 0 10px;color:var(--faint);font-size:.92rem}
+footer .wrap{display:flex;flex-wrap:wrap;gap:8px 28px}
+
+@media (min-width:760px){
+  .chan-tools{grid-template-columns:1fr 220px;align-items:center}
+  .big-shortcuts{grid-template-columns:1fr 1fr}
+  .settings-grid{grid-template-columns:1fr 1fr;align-items:start}
+}
+@media (min-width:980px){
+  .hub-grid{grid-template-columns:1fr 1.08fr;align-items:start}
+  .hub-grid .player-col{position:sticky;top:92px}
+}
+@media (min-width:900px){
+  body{padding-bottom:20px;padding-left:104px}
+  .app-nav{left:0;right:auto;top:0;bottom:0;width:104px;display:flex;flex-direction:column;gap:6px;
+    border-top:0;border-right:1px solid var(--line2);padding:18px 10px calc(18px + var(--bottom-pad))}
+  .app-nav .nav-brand{display:grid;place-items:center;width:46px;height:46px;margin:0 auto 14px;border-radius:13px;background:linear-gradient(135deg,var(--coral),var(--amber))}
+  .app-nav button{min-height:74px;font-size:.78rem}
+}
+@media (max-width:480px){
+  .panel{padding:20px}.free-pill{font-size:.7rem;padding:7px 10px}
+  .app-nav button{font-size:.68rem}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <span class="brand">
+      <span class="mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M5 5h14L9.5 15H19v4H5l9.5-10H5V5Z" fill="#1c0d08"/></svg></span>
+      <span>Zio<em>Sem</em></span>
+    </span>
+    <span class="free-pill" id="accountPill">GRATIS · ACCOUNT FACOLTATIVO</span>
+  </div>
+</header>
+
+<nav class="app-nav" aria-label="Sezioni di ZioSem">
+  <span class="nav-brand" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M5 5h14L9.5 15H19v4H5l9.5-10H5V5Z" fill="#1c0d08"/></svg></span>
+  <button type="button" data-nav="home" class="active" aria-current="page">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10.5 9-7 9 7"/><path d="M5 9.5V21h14V9.5"/></svg>
+    Home</button>
+  <button type="button" data-nav="iptv">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="m9 3 3 3 3-3"/></svg>
+    Live TV</button>
+  <button type="button" data-nav="drive">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg>
+    Film e Serie</button>
+  <button type="button" data-nav="youtube">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="m10 9.5 5 2.5-5 2.5v-5Z" fill="currentColor" stroke="none"/></svg>
+    YouTube</button>
+  <button type="button" data-nav="settings">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>
+    Impostazioni</button>
+</nav>
+
+<main>
+<div class="wrap">
+
+<!-- ================= HOME ================= -->
+<section id="viewHome" aria-label="Home">
+  <div class="view-head">
+    <h1>Ciao, cosa vuoi <span class="grad">guardare?</span></h1>
+    <p>La tua TV, i tuoi film e YouTube in un unico posto: <strong>gratis</strong>, con un account facoltativo per ritrovare tutto su telefono, tablet e auto. Porta tu i contenuti — la tua playlist, i tuoi file, i tuoi video.</p>
+  </div>
+
+  <section class="continue" id="continueSection" aria-labelledby="continueTitle">
+    <div class="continue-head">
+      <h2 id="continueTitle">Continua a guardare</h2>
+      <button class="clear-history" id="clearHistoryBtn" type="button" hidden>Cancella cronologia</button>
+    </div>
+    <p class="continue-privacy" id="continuePrivacy">ZioSem tiene traccia di ciò che guardi <strong>solo in questo browser, su questo dispositivo</strong>. Accedi dalle Impostazioni per sincronizzarla anche sugli altri dispositivi. Chiudi pure il browser: quando torni, riparti da qui con un tocco.</p>
+    <div class="continue-list" id="continueList"></div>
+    <p class="continue-empty" id="continueEmpty">Ancora niente da riprendere. Guarda un canale, un film o un video YouTube e lo ritroverai qui: YouTube riparte dal minuto esatto, la TV in diretta dal punto live, Drive riapre lo stesso file o la stessa cartella.</p>
+  </section>
+
+  <h2 class="section-title">Live TV</h2>
+  <p class="section-sub">Le categorie della tua playlist, a un tocco di distanza. Segna i canali con la stella e li ritrovi in “Preferiti”.</p>
+  <div class="shortcut-grid" id="homeCats"></div>
+
+  <h2 class="section-title">Film, serie e video</h2>
+  <div class="big-shortcuts">
+    <button type="button" class="big-card" data-go="drive">
+      <span class="ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg></span>
+      <span><b>Film e Serie</b><span>I tuoi video da Google Drive: un singolo file o un'intera cartella da sfogliare.</span></span>
+      <span class="arrow" aria-hidden="true">→</span>
+    </button>
+    <button type="button" class="big-card" data-go="youtube">
+      <span class="ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="m10 9.5 5 2.5-5 2.5v-5Z" fill="currentColor" stroke="none"/></svg></span>
+      <span><b>YouTube</b><span>Cerca un video oppure incolla il link e guardalo qui, riprendendo dal minuto salvato.</span></span>
+      <span class="arrow" aria-hidden="true">→</span>
+    </button>
+  </div>
+
+  <div class="safety" role="note">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffb03a" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.4" r=".6" fill="#ffb03a"/></svg>
+    <p><strong>Per i passeggeri, o ad auto ferma.</strong> I video non vanno mai guardati da chi guida mentre l'auto è in movimento.</p>
+  </div>
+</section>
+
+<!-- ================= LIVE TV ================= -->
+<section id="panelIptv" aria-label="Live TV" hidden>
+  <div class="view-head">
+    <h1>Live <span class="grad">TV</span></h1>
+    <p>Carica la tua playlist M3U, scegli una categoria o i tuoi preferiti e tocca un canale per guardarlo.</p>
+  </div>
+  <div class="hub-grid">
+    <div class="panel">
+      <h3>La tua playlist</h3>
+      <p class="hint">Incolla l'indirizzo della tua playlist M3U/M3U8, carica il file o incolla il testo. Se carichi da URL, ZioSem ricorda l'indirizzo e l'ultimo canale in questo browser e, se hai effettuato l'accesso, li sincronizza con il tuo account. Il testo di una playlist incollata o caricata da file non viene salvato.</p>
+      <div class="field">
+        <label for="plUrl">Indirizzo playlist <small>(URL M3U o M3U8)</small></label>
+        <input type="url" id="plUrl" placeholder="https://esempio.it/la-mia-playlist.m3u" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="loadUrlBtn">Carica da URL</button>
+        <label class="btn btn-ghost file-btn">Carica file M3U
+          <input type="file" id="plFile" accept=".m3u,.m3u8,.txt,text/plain">
+        </label>
+      </div>
+      <div class="divider">oppure incolla il testo</div>
+      <div class="field">
+        <label for="plText">Contenuto playlist</label>
+        <textarea id="plText" placeholder="#EXTM3U&#10;#EXTINF:-1 group-title=&quot;Cinema&quot;,Nome canale&#10;https://…/canale.m3u8" spellcheck="false"></textarea>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-ghost" id="loadTextBtn">Analizza il testo incollato</button>
+        <button class="btn btn-ghost" id="sampleBtn">Canale di test pubblico</button>
+      </div>
+      <div class="status" id="iptvStatus" role="status" aria-live="polite"></div>
+
+      <div class="chips" id="groupChips" aria-label="Categorie"></div>
+      <div class="chan-tools">
+        <input type="search" id="chanSearch" placeholder="Cerca un canale…" aria-label="Cerca un canale" autocomplete="off">
+        <select id="groupFilter" aria-label="Filtra per categoria"><option value="">Tutti i gruppi</option><option value="__fav">★ Preferiti</option></select>
+      </div>
+      <p class="chan-count" id="chanCount">Nessun canale caricato</p>
+      <div class="chan-list" id="chanList">
+        <div class="chan-empty">I canali della tua playlist appariranno qui.<br>Non sai da dove partire? Premi <b>“Canale di test pubblico”</b>: carica uno stream di test libero per verificare che il player funzioni.</div>
+      </div>
+    </div>
+
+    <div class="player-col">
+      <div class="player-shell" id="iptvShell">
+        <div class="player-frame">
+          <video id="iptvVideo" controls playsinline preload="none" aria-label="Player video Live TV"></video>
+          <div class="player-empty" id="iptvEmpty">
+            <span class="ring"><svg width="30" height="30" viewBox="0 0 24 24" fill="#ffb03a" aria-hidden="true"><path d="M8 5.5v13l11-6.5-11-6.5Z"/></svg></span>
+            <b>Nessun canale in riproduzione</b>
+            <p>Carica la tua playlist e tocca un canale: il video parte qui, in 16:9.</p>
+          </div>
+        </div>
+        <div class="player-bar">
+          <div class="now-playing"><small>Ora in riproduzione</small><b id="nowPlaying">—</b></div>
+          <button class="icon-btn" id="retryBtn" hidden>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v5h-5"/></svg>
+            Riprova</button>
+          <button class="icon-btn" id="stopBtn" hidden>Ferma</button>
+          <button class="icon-btn" id="fsBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+            Schermo intero</button>
+        </div>
+      </div>
+      <div class="status" id="playStatus" role="status" aria-live="polite"></div>
+      <div class="panel" style="margin-top:18px">
+        <h3 style="font-size:1.12rem">Se un canale non parte</h3>
+        <ul class="steps" style="margin-top:14px">
+          <li><span><b>Stream bloccato dal server (CORS).</b> Alcuni fornitori impediscono la riproduzione da altri siti: in quel caso il browser non può farci nulla. Prova un altro canale o chiedi al fornitore un indirizzo compatibile con il web.</span></li>
+          <li><span><b>Formato non supportato.</b> ZioSem riproduce HLS (.m3u8) e i comuni formati video del browser. Flussi RTSP o proprietari non funzionano nel browser.</span></li>
+          <li><span><b>Connessione lenta.</b> Il player mette in pausa per ricaricare il buffer e riprova da solo; se resta fermo, usa il pulsante <b>Riprova</b>.</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FILM E SERIE ================= -->
+<section id="panelDrive" aria-label="Film e Serie" hidden>
+  <div class="view-head">
+    <h1>Film e <span class="grad">Serie</span></h1>
+    <p>I tuoi video da Google Drive: incolla il link di un singolo film o episodio, oppure di un'intera cartella e sfogliala come una libreria.</p>
+  </div>
+  <div class="hub-grid">
+    <div class="panel">
+      <h3>Apri da Google Drive</h3>
+      <p class="hint">Puoi incollare <b>il link di un singolo video</b> oppure <b>il link di un'intera cartella condivisa</b>. Con la cartella la sfogli qui dentro, in lista o in griglia, e apri il video che vuoi. Nessuna password richiesta, nessun accesso al tuo account. L'ultimo file e l'ultima cartella aperti restano in “Continua a guardare”: Google però non comunica a ZioSem il minuto a cui sei arrivato dentro il suo player, quindi la puntata si riapre subito ma la ripresa al minuto esatto non è garantita.</p>
+      <div class="field">
+        <label for="driveInput">Link del video o della cartella Drive</label>
+        <input type="text" id="driveInput" placeholder="https://drive.google.com/drive/folders/…  oppure  /file/d/…/view" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="driveLoadBtn">Apri video o cartella</button>
+        <button class="btn btn-ghost" id="driveResetBtn">Svuota</button>
+      </div>
+      <div class="status" id="driveStatus" role="status" aria-live="polite"></div>
+      <div class="divider">come preparare video o cartella</div>
+      <ol class="steps">
+        <li><span>Su <b>Google Drive</b> apri il video oppure la cartella con i tuoi video e tocca <b>Condividi</b>.</span></li>
+        <li><span>Imposta l'accesso su <b>“Chiunque abbia il link”</b> (solo visualizzazione va bene). Per una cartella vale per la cartella e per i file che contiene; in alternativa chi guarda deve essere già autorizzato e connesso al proprio account Google in questo browser.</span></li>
+        <li><span>Copia il link e incollalo qui sopra: cartella <code class="inline">drive.google.com/drive/folders/ID</code> oppure singolo video <code class="inline">drive.google.com/file/d/ID/view</code>. Va bene anche solo l'ID di un file.</span></li>
+      </ol>
+      <p class="hint" style="margin:18px 0 0">Se compare “richiedi accesso”, la cartella o il file non sono condivisi con chi sta guardando: su Drive imposta “Chiunque abbia il link” e ricarica. Dentro la cartella tocca un video per aprirlo con l'anteprima di Drive.</p>
+
+      <h3 style="margin-top:28px">Recenti</h3>
+      <div class="shortcut-grid" id="driveRecent" style="margin-top:10px"></div>
+    </div>
+    <div class="player-col">
+      <div class="player-shell">
+        <div class="player-frame" id="driveFrameWrap">
+          <div class="player-empty" id="driveEmpty">
+            <span class="ring"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 4h7L21 14l-3 5.5H6L3 14l5.5-10Z"/><path d="M3 14h18"/></svg></span>
+            <b>Nessun video o cartella aperti</b>
+            <p>Incolla il link di un video e si apre il player; incolla il link di una cartella e la sfogli qui, poi tocchi il video da guardare.</p>
+          </div>
+          <iframe id="driveFrame" title="Video o cartella Google Drive" allow="autoplay; fullscreen" allowfullscreen referrerpolicy="no-referrer" hidden></iframe>
+        </div>
+        <div class="player-bar">
+          <div class="now-playing"><small>Google Drive</small><b id="driveNow">—</b></div>
+          <div class="view-toggle" id="driveViewToggle" role="group" aria-label="Vista della cartella" hidden>
+            <button type="button" id="driveListBtn" aria-pressed="true">Lista</button>
+            <button type="button" id="driveGridBtn" aria-pressed="false">Griglia</button>
+          </div>
+          <a class="icon-btn" id="driveOpenExternal" href="#" target="_blank" rel="noopener" hidden>Apri in Drive</a>
+          <button class="icon-btn" id="driveFsBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+            Schermo intero</button>
+        </div>
+      </div>
+      <p class="hint" style="color:var(--muted);margin-top:16px;font-size:.95rem">Cartella e riproduzione usano le viste ufficiali di Google Drive: qualità, sottotitoli e controlli sono quelli di Drive. Per i file molto grandi Drive può impiegare qualche secondo a preparare lo streaming.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= YOUTUBE ================= -->
+<section id="panelYoutube" aria-label="YouTube" hidden>
+  <div class="view-head">
+    <h1>You<span class="grad">Tube</span></h1>
+    <p>Cerca un video oppure incolla il link: lo guardi qui dentro e ZioSem ricorda il minuto in cui lo lasci.</p>
+  </div>
+  <div class="hub-grid">
+    <div class="panel">
+      <h3>Cerca e guarda</h3>
+      <p class="hint">Cerca un video come faresti su YouTube, oppure incolla direttamente il link di un video, uno Short, una diretta o una playlist: ZioSem lo apre con il player ufficiale di YouTube e ricorda il punto in cui lo lasci, così da “Continua a guardare” riparti dallo stesso minuto.</p>
+      <div class="field">
+        <label for="ytSearch">Cerca su YouTube</label>
+        <input type="search" id="ytSearch" placeholder="Che cosa vuoi guardare?" autocomplete="off" enterkeyhint="search">
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="ytSearchBtn">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+          Cerca su YouTube</button>
+      </div>
+      <p class="hint" style="margin:14px 0 0">La ricerca si apre su YouTube in una nuova scheda: mostrare i risultati completi qui dentro richiederebbe una chiave API di YouTube. Trova il video, copia il suo link e incollalo qui sotto per guardarlo in questa pagina.</p>
+      <div class="divider">oppure incolla il link</div>
+      <div class="field">
+        <label for="ytInput">Link o ID del video YouTube</label>
+        <input type="text" id="ytInput" placeholder="https://www.youtube.com/watch?v=…" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="ytLoadBtn">Guarda il video</button>
+        <button class="btn btn-ghost" id="ytResetBtn">Svuota</button>
+      </div>
+      <div class="status" id="ytStatus" role="status" aria-live="polite"></div>
+      <div class="divider">come copiare il link</div>
+      <ol class="steps">
+        <li><span>Apri il video su <b>YouTube</b> e tocca <b>Condividi → Copia link</b>.</span></li>
+        <li><span>Incolla qui il link copiato: vanno bene <code class="inline">youtube.com/watch?v=…</code>, <code class="inline">youtu.be/…</code>, Shorts, dirette e playlist.</span></li>
+        <li><span>Se il link contiene un istante di partenza (<code class="inline">&amp;t=1m30s</code>), il video parte da lì.</span></li>
+      </ol>
+      <p class="hint" style="margin:18px 0 0">I video privati, quelli con incorporamento disattivato dal proprietario e alcuni contenuti con limiti di età non si riproducono nel player incorporato: in quel caso YouTube lo segnala nel riquadro qui accanto.</p>
+    </div>
+    <div class="player-col">
+      <div class="player-shell">
+        <div class="player-frame">
+          <div class="player-empty" id="ytEmpty">
+            <span class="ring"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#ff4b33" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="m10 9.5 5 2.5-5 2.5v-5Z" fill="#ff4b33" stroke="none"/></svg></span>
+            <b>Nessun video YouTube aperto</b>
+            <p>Cerca un video oppure incolla il link di un video o di una playlist: il player di YouTube si apre qui, in 16:9.</p>
+          </div>
+          <div id="ytPlayerHost" hidden></div>
+        </div>
+        <div class="player-bar">
+          <div class="now-playing"><small>YouTube</small><b id="ytNow">—</b></div>
+          <button class="icon-btn" id="ytFsBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+            Schermo intero</button>
+        </div>
+      </div>
+      <p class="hint" style="color:var(--muted);margin-top:16px;font-size:.95rem">La riproduzione avviene dentro il player ufficiale di YouTube: qualità, sottotitoli, velocità e annunci sono quelli di YouTube e del tuo account, se sei connesso in questo browser.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= IMPOSTAZIONI ================= -->
+<section id="viewSettings" aria-label="Impostazioni" hidden>
+  <div class="view-head">
+    <h1>Imposta<span class="grad">zioni</span></h1>
+    <p>Account e sincronizzazione, playlist ricordata e cronologia su questo dispositivo.</p>
+  </div>
+  <div class="settings-grid">
+    <div class="panel">
+      <h3>Account e sincronizzazione</h3>
+      <p class="hint">Account <b>gratuito</b> con email e password: accedi su telefono, tablet e auto e ritrovi ovunque “Continua a guardare”, preferiti e playlist, ripartendo dallo stesso punto. Senza account ZioSem funziona come sempre, con tutto salvato solo su questo dispositivo.</p>
+      <div id="authSignedOut">
+        <form id="authForm" novalidate>
+          <div class="field">
+            <label for="syncEmail">Email</label>
+            <input type="email" id="syncEmail" placeholder="nome@esempio.it" autocomplete="email">
+          </div>
+          <div class="field">
+            <label for="syncPassword">Password</label>
+            <input type="password" id="syncPassword" placeholder="Almeno 6 caratteri" autocomplete="current-password">
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" id="signInBtn" type="submit">Accedi</button>
+            <button class="btn btn-ghost" id="signUpBtn" type="button">Crea account</button>
+          </div>
+        </form>
+        <p class="hint" style="margin:16px 0 0">Prima volta qui? Tocca <b>“Crea account”</b> con la tua email e una password a scelta. Nessun pagamento e nessun pass.</p>
+      </div>
+      <div id="authSignedIn" hidden>
+        <div class="setting-row">
+          <div class="grow"><b>Accesso effettuato</b><span id="accountEmail">—</span></div>
+          <button class="btn btn-ghost" id="signOutBtn" type="button">Esci</button>
+        </div>
+        <div class="setting-row">
+          <div class="grow"><b>Sincronizzazione</b><span id="syncStateText">Attiva: cronologia, preferiti e playlist ti seguono su tutti i dispositivi.</span></div>
+          <button class="btn btn-ghost" id="syncNowBtn" type="button">Sincronizza ora</button>
+        </div>
+      </div>
+      <div class="status" id="authStatus" role="status" aria-live="polite"></div>
+      <div class="status info" id="syncSetupNote" role="status" hidden>La sincronizzazione è quasi pronta: manca solo l'ultimo passaggio di configurazione del servizio account. Nel frattempo la cronologia resta salvata su questo dispositivo e la riproduzione funziona come sempre.</div>
+    </div>
+
+    <div class="panel">
+      <h3>Su questo dispositivo</h3>
+      <div class="setting-row">
+        <div class="grow"><b>Playlist ricordata</b><span id="settingsPlaylist">Nessuna playlist ricordata su questo dispositivo.</span></div>
+        <button class="btn btn-ghost" id="removePlaylistBtn" type="button">Rimuovi</button>
+      </div>
+      <div class="setting-row">
+        <div class="grow"><b>Cronologia “Continua a guardare”</b><span id="settingsHistoryCount">Cronologia vuota</span></div>
+        <button class="btn btn-ghost" id="clearHistoryBtn2" type="button">Cancella cronologia</button>
+      </div>
+      <div class="setting-row">
+        <div class="grow"><b>Gestisci la playlist</b><span>Aggiungi o cambia la tua playlist M3U nella sezione Live TV.</span></div>
+        <button class="btn btn-ghost" type="button" data-go="iptv">Vai a Live TV</button>
+      </div>
+      <div class="status" id="settingsStatus" role="status" aria-live="polite"></div>
+      <div class="safety" role="note" style="margin-top:20px">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffb03a" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.4" r=".6" fill="#ffb03a"/></svg>
+        <p><strong>Per i passeggeri, o ad auto ferma.</strong> Chi guida guarda la strada, sempre.</p>
+      </div>
+    </div>
+  </div>
+
+  <section class="help" aria-label="Aiuto rapido">
+    <h2>Aiuto rapido</h2>
+    <div class="faq-list">
+      <div class="faq">
+        <button aria-expanded="false">Come carico la mia playlist IPTV?
+          <span class="chev"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button>
+        <div class="body"><p>Nella sezione Live TV incolla l'indirizzo M3U/M3U8 della tua playlist e premi “Carica da URL”. Se il server del fornitore blocca il download da altri siti, scarica il file M3U e caricalo con “Carica file M3U”, oppure incolla il suo contenuto come testo. Poi scegli una categoria, cerca il canale e toccalo: parte nel player. La stella lo aggiunge ai Preferiti. ZioSem non fornisce canali né liste: usa solo i contenuti a cui hai diritto.</p></div>
+      </div>
+      <div class="faq">
+        <button aria-expanded="false">Posso incollare una cartella Drive invece di un singolo video?
+          <span class="chev"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button>
+        <div class="body"><p>Sì. In Film e Serie incolla il link della cartella (drive.google.com/drive/folders/…) e la sfogli qui dentro, in lista o in griglia, toccando il video da aprire. La cartella e i file che contiene devono essere condivisi con “Chiunque abbia il link”, altrimenti Google chiede l'accesso. ZioSem non chiede mai la tua password di Google.</p></div>
+      </div>
+      <div class="faq">
+        <button aria-expanded="false">Perché la ricerca YouTube si apre su YouTube?
+          <span class="chev"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button>
+        <div class="body"><p>Mostrare i risultati completi dentro questa pagina richiederebbe una chiave API di YouTube. La ricerca si apre quindi su YouTube in una nuova scheda: copia il link del video scelto e incollalo nella sezione YouTube per guardarlo qui, con il player ufficiale.</p></div>
+      </div>
+      <div class="faq">
+        <button aria-expanded="false">Se chiudo il browser, riparto da dove ero rimasto?
+          <span class="chev"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button>
+        <div class="body"><p>Sì, da “Continua a guardare” in Home. Senza account la cronologia è salvata solo in questo browser su questo dispositivo; con l'account gratuito dalle Impostazioni si sincronizza tra telefono, tablet e auto (ultimi 12 elementi, cancellabile dalle Impostazioni). YouTube riparte dal secondo salvato; un canale in diretta riparte dal punto live, mentre un video IPTV con durata nota riparte dal minuto salvato; Drive riapre lo stesso file o cartella, ma Google non espone il minuto di riproduzione, quindi lì la ripresa esatta non è garantita.</p></div>
+      </div>
+    </div>
+  </section>
+</section>
+
+</div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 ZioSem</span>
+    <span>Gratis, con account facoltativo per la sincronizzazione. Per passeggeri o ad auto ferma: chi guida guarda la strada.</span>
+  </div>
+</footer>
+<script>
+(function(){
+"use strict";
+var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function $(s,c){return (c||document).querySelector(s)}
+function $$(s,c){return Array.prototype.slice.call((c||document).querySelectorAll(s))}
+
+/* ---------- navigazione app ---------- */
+var viewMap={home:"#viewHome",iptv:"#panelIptv",drive:"#panelDrive",youtube:"#panelYoutube",settings:"#viewSettings"};
+function selectTab(which){
+  try{saveYtPosition(true)}catch(e){}
+  try{saveIptvPosition(true)}catch(e){}
+  Object.keys(viewMap).forEach(function(key){
+    var el=$(viewMap[key]); if(el)el.hidden=key!==which;
+  });
+  $$("[data-nav]").forEach(function(b){
+    var active=b.getAttribute("data-nav")===which;
+    b.classList.toggle("active",active);
+    if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");
+  });
+  window.scrollTo({top:0,behavior:reduced?"auto":"smooth"});
+}
+$$("[data-nav]").forEach(function(b){b.addEventListener("click",function(){selectTab(b.getAttribute("data-nav"))})});
+$$("[data-go]").forEach(function(b){b.addEventListener("click",function(){selectTab(b.getAttribute("data-go"))})});
+var clearBtn2=$("#clearHistoryBtn2");
+if(clearBtn2)clearBtn2.addEventListener("click",function(){clearAllHistory();});
+var removePl=$("#removePlaylistBtn");
+if(removePl)removePl.addEventListener("click",function(){
+  currentPlaylistUrl="";storageRemove(PLAYLIST_KEY);$("#plUrl").value="";
+  setStatus($("#settingsStatus"),"ok","Playlist ricordata rimossa da questo dispositivo. I canali già caricati restano visibili finché non ricarichi la pagina.");
+  renderHomeShortcuts(); noteSettingsChanged();
+});
+
+/* ---------- status helper ---------- */
+function setStatus(el,type,msg){
+  el.className="status show "+type; el.textContent=msg;
+}
+function clearStatus(el){el.className="status"; el.textContent="";}
+
+/* ================= CONTINUA A GUARDARE (solo localStorage di questo browser) ================= */
+var HISTORY_KEY="ziosem.continue.v1", PLAYLIST_KEY="ziosem.lastPlaylistUrl.v1", HISTORY_MAX=12;
+function storageGet(key){try{return window.localStorage.getItem(key)}catch(e){return null}}
+function storageSet(key,value){
+  try{window.localStorage.setItem(key,value);return true}catch(e){return false}
+}
+function storageRemove(key){try{window.localStorage.removeItem(key)}catch(e){}}
+function loadHistory(){
+  try{
+    var parsed=JSON.parse(storageGet(HISTORY_KEY)||"[]");
+    if(!Array.isArray(parsed))return [];
+    return parsed.filter(function(it){
+      return it&&it.key&&it.source&&it.id&&it.title;
+    }).slice(0,HISTORY_MAX);
+  }catch(e){return []}
+}
+var historyItems=loadHistory();
+function saveHistory(){
+  if(storageSet(HISTORY_KEY,JSON.stringify(historyItems)))return;
+  /* storage pieno o non disponibile: riduci e riprova, senza bloccare la riproduzione */
+  historyItems=historyItems.slice(0,6);
+  storageSet(HISTORY_KEY,JSON.stringify(historyItems));
+}
+function findHistory(key){
+  for(var i=0;i<historyItems.length;i++)if(historyItems[i].key===key)return historyItems[i];
+  return null;
+}
+function upsertHistory(item,render){
+  var old=findHistory(item.key);
+  var merged={};
+  if(old)Object.keys(old).forEach(function(k){merged[k]=old[k]});
+  Object.keys(item).forEach(function(k){if(item[k]!==undefined&&item[k]!=="")merged[k]=item[k]});
+  if(item.position!==undefined)merged.position=item.position;
+  if(!item.duration&&old&&old.duration)merged.duration=old.duration;
+  merged.updatedAt=item.updatedAt||Date.now();
+  historyItems=historyItems.filter(function(it){return it.key!==item.key});
+  historyItems.unshift(merged);
+  historyItems=historyItems.slice(0,HISTORY_MAX);
+  saveHistory();
+  if(render!==false)renderHistory();
+  queueHistorySync(merged,render!==false);
+  return merged;
+}
+function removeHistory(key){
+  var removed=findHistory(key);
+  historyItems=historyItems.filter(function(it){return it.key!==key});
+  saveHistory(); renderHistory();
+  if(removed)deleteRemoteHistoryItem(removed);
+}
+function clearAllHistory(){
+  var removed=historyItems.slice();
+  historyItems=[]; saveHistory(); renderHistory();
+  deleteRemoteHistoryAll(removed);
+}
+function formatClock(sec){
+  sec=Math.max(0,Math.floor(Number(sec)||0));
+  var h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60),s=sec%60;
+  var mm=(h&&m<10?"0":"")+m, ss=(s<10?"0":"")+s;
+  return (h?h+":":"")+mm+":"+ss;
+}
+function formatWhen(ts){
+  var d=new Date(ts||Date.now()), now=new Date();
+  var time;
+  try{time=new Intl.DateTimeFormat("it-IT",{hour:"2-digit",minute:"2-digit"}).format(d)}
+  catch(e){time=d.getHours()+":"+("0"+d.getMinutes()).slice(-2)}
+  var dayStart=function(x){return new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime()};
+  var diff=Math.round((dayStart(now)-dayStart(d))/86400000);
+  if(diff===0)return "Oggi alle "+time;
+  if(diff===1)return "Ieri alle "+time;
+  var date;
+  try{date=new Intl.DateTimeFormat("it-IT",{day:"numeric",month:"short",year:"numeric"}).format(d)}
+  catch(e){date=d.toLocaleDateString("it-IT")}
+  return date+" alle "+time;
+}
+function resumeLabel(it){
+  if(it.source==="youtube"){
+    return it.position>5
+      ? "▶ Riprendi da "+formatClock(it.position)+(it.duration?" di "+formatClock(it.duration):"")
+      : "▶ Guarda su YouTube";
+  }
+  if(it.source==="iptv"){
+    return (it.position>10&&it.duration)
+      ? "▶ Riprendi da "+formatClock(it.position)+" di "+formatClock(it.duration)
+      : "▶ Torna al canale · diretta dal punto live";
+  }
+  if(it.source==="drive-folder")return "▶ Riapri la cartella";
+  return "▶ Riapri lo stesso file · minuto Drive non garantito";
+}
+function sourceBadge(it){
+  if(it.source==="youtube")return ["YouTube","youtube"];
+  if(it.source==="iptv")return ["IPTV","iptv"];
+  if(it.source==="drive-folder")return ["Drive · cartella","drive"];
+  return ["Drive · video","drive"];
+}
+function renderHistory(){
+  if(typeof channels!=="undefined"&&channels)renderHomeShortcuts();
+  var list=$("#continueList"), empty=$("#continueEmpty"), clear=$("#clearHistoryBtn");
+  if(!list)return;
+  list.innerHTML="";
+  empty.style.display=historyItems.length?"none":"";
+  clear.hidden=!historyItems.length;
+  historyItems.forEach(function(it){
+    var card=document.createElement("div"); card.className="continue-card";
+    var main=document.createElement("button");
+    main.type="button"; main.className="continue-main";
+    main.setAttribute("aria-label","Riprendi: "+it.title);
+    var badgeInfo=sourceBadge(it);
+    /* locandina: miniatura YouTube, logo del canale IPTV o icona Drive */
+    var poster=document.createElement("span"); poster.className="continue-poster";
+    if(it.source==="youtube"&&/^[\w-]{11}$/.test(it.id)){
+      var thumb=document.createElement("img");
+      thumb.src="https://i.ytimg.com/vi/"+it.id+"/hqdefault.jpg";
+      thumb.alt=""; thumb.loading="lazy"; thumb.referrerPolicy="no-referrer";
+      thumb.onerror=function(){thumb.remove()};
+      poster.appendChild(thumb);
+    }else if(it.source==="iptv"&&it.logo){
+      var logo=document.createElement("img");
+      logo.className="poster-logo";
+      logo.src=it.logo; logo.alt=""; logo.loading="lazy"; logo.referrerPolicy="no-referrer";
+      logo.onerror=function(){logo.remove()};
+      poster.appendChild(logo);
+    }else{
+      var icon=document.createElement("span"); icon.className="poster-icon";
+      icon.innerHTML=it.source.indexOf("drive")===0
+        ? '<svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 4h7L21 14l-3 5.5H6L3 14l5.5-10Z"/><path d="M3 14h18"/></svg>'
+        : '<svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="#ffb03a" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="m9 3 3 3 3-3"/></svg>';
+      poster.appendChild(icon);
+    }
+    var badge=document.createElement("span");
+    badge.className="continue-badge "+badgeInfo[1]; badge.textContent=badgeInfo[0];
+    poster.appendChild(badge);
+    var play=document.createElement("span"); play.className="continue-play";
+    play.innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5-11-6.5Z"/></svg>';
+    poster.appendChild(play);
+    var body=document.createElement("span"); body.className="continue-body";
+    var title=document.createElement("span");
+    title.className="continue-title"; title.textContent=it.title;
+    var meta=document.createElement("span");
+    meta.className="continue-meta";
+    meta.textContent=(it.subtitle?it.subtitle+" · ":"")+"Visto "+formatWhen(it.updatedAt);
+    var resume=document.createElement("span");
+    resume.className="continue-resume";
+    resume.setAttribute("data-resume-for",it.key);
+    resume.textContent=resumeLabel(it);
+    body.appendChild(title); body.appendChild(meta); body.appendChild(resume);
+    if(it.duration>0&&it.position>0){
+      var bar=document.createElement("span"); bar.className="continue-progress";
+      var fill=document.createElement("span");
+      fill.style.width=Math.min(100,Math.round(it.position/it.duration*100))+"%";
+      bar.appendChild(fill); body.appendChild(bar);
+    }
+    main.appendChild(poster); main.appendChild(body);
+    main.addEventListener("click",function(){resumeHistory(it)});
+    var remove=document.createElement("button");
+    remove.type="button"; remove.className="continue-remove";
+    remove.textContent="×";
+    remove.setAttribute("aria-label","Rimuovi dalla cronologia: "+it.title);
+    remove.title="Rimuovi dalla cronologia";
+    remove.addEventListener("click",function(){removeHistory(it.key)});
+    card.appendChild(main); card.appendChild(remove);
+    list.appendChild(card);
+  });
+}
+function updateHistoryCard(it){
+  var el=document.querySelector('[data-resume-for="'+it.key.replace(/"/g,"")+'"]');
+  if(el)el.textContent=resumeLabel(it);
+}
+function resumeHistory(it){
+  if(it.source==="youtube"){
+    selectTab("youtube");
+    var start=Math.floor(it.position||0);
+    if(it.duration&&start>it.duration-10)start=0;
+    $("#ytInput").value="https://www.youtube.com/watch?v="+encodeURIComponent(it.id)
+      +(it.playlist?"&list="+encodeURIComponent(it.playlist):"")
+      +(start>0?"&t="+start+"s":"");
+    openYouTube({video:it.id,playlist:it.playlist||"",start:start});
+  }else if(it.source==="iptv"){
+    selectTab("iptv");
+    if(it.playlistUrl){
+      currentPlaylistUrl=it.playlistUrl;
+      $("#plUrl").value=it.playlistUrl;
+      storageSet(PLAYLIST_KEY,it.playlistUrl);
+    }
+    var ch=null;
+    channels.forEach(function(c){if(c.url===it.url)ch=c});
+    if(!ch)ch={name:it.title,logo:it.logo||"",group:it.subtitle||"Senza gruppo",url:it.url};
+    playChannel(ch,true,it.position||0);
+    if(it.playlistUrl&&channels.length<=1)reloadPlaylistSilently(it.playlistUrl);
+  }else if(it.source==="drive-folder"||it.source==="drive-file"){
+    selectTab("drive");
+    $("#driveInput").value=it.source==="drive-folder"
+      ? "https://drive.google.com/drive/folders/"+it.id
+      : "https://drive.google.com/file/d/"+it.id+"/view";
+    openDrive({type:it.source==="drive-folder"?"folder":"file",id:it.id});
+  }
+}
+$("#clearHistoryBtn").addEventListener("click",function(){clearAllHistory()});
+
+
+/* ---------- preferiti, categorie, scorciatoie ---------- */
+var FAV_KEY="ziosem.favorites.v1";
+var favorites=[];
+try{favorites=JSON.parse(storageGet(FAV_KEY)||"[]");if(!Array.isArray(favorites))favorites=[];}catch(e){favorites=[]}
+function isFav(url){return favorites.indexOf(url)>=0}
+function toggleFav(c){
+  if(isFav(c.url))favorites=favorites.filter(function(u){return u!==c.url});
+  else favorites.push(c.url);
+  storageSet(FAV_KEY,JSON.stringify(favorites));
+  renderChannels();renderGroupChips();
+  noteSettingsChanged();
+}
+function groupNames(){
+  var g={};channels.forEach(function(c){g[c.group]=true});
+  return Object.keys(g).sort();
+}
+function renderGroupChips(){
+  var box=$("#groupChips");if(!box)return;
+  box.innerHTML="";
+  var current=$("#groupFilter").value;
+  var items=[["","Tutti"],["__fav","★ Preferiti"]].concat(groupNames().map(function(g){return [g,g]}));
+  items.forEach(function(pair){
+    var b=document.createElement("button");b.type="button";b.className="chip"+(current===pair[0]?" active":"");
+    b.textContent=pair[1];
+    b.addEventListener("click",function(){$("#groupFilter").value=pair[0];renderChannels();renderGroupChips();});
+    box.appendChild(b);
+  });
+}
+function renderHomeShortcuts(){
+  var cats=$("#homeCats");
+  if(cats){
+    cats.innerHTML="";
+    if(!channels.length){
+      var b=document.createElement("button");b.type="button";b.className="shortcut-card";
+      b.innerHTML="<b>Aggiungi la tua playlist</b><span>Incolla l'indirizzo M3U in Live TV e i canali compaiono qui, divisi per categoria.</span>";
+      b.addEventListener("click",function(){selectTab("iptv");setTimeout(function(){$("#plUrl").focus()},350)});
+      cats.appendChild(b);
+    }else{
+      groupNames().slice(0,8).forEach(function(g){
+        var n=channels.filter(function(c){return c.group===g}).length;
+        var b=document.createElement("button");b.type="button";b.className="shortcut-card";
+        var t=document.createElement("b");t.textContent=g;
+        var s=document.createElement("span");s.textContent=n+(n===1?" canale":" canali");
+        b.appendChild(t);b.appendChild(s);
+        b.addEventListener("click",function(){selectTab("iptv");$("#groupFilter").value=g;renderChannels();renderGroupChips();});
+        cats.appendChild(b);
+      });
+    }
+  }
+  var sp=$("#settingsPlaylist");
+  if(sp)sp.textContent=currentPlaylistUrl?currentPlaylistUrl:"Nessuna playlist ricordata su questo dispositivo.";
+  var sh=$("#settingsHistoryCount");
+  if(sh)sh.textContent=historyItems.length?(historyItems.length+(historyItems.length===1?" elemento in cronologia":" elementi in cronologia")):"Cronologia vuota";
+  var dr=$("#driveRecent");
+  if(dr){
+    dr.innerHTML="";
+    var items=historyItems.filter(function(it){return it.source.indexOf("drive")===0}).slice(0,6);
+    if(!items.length){
+      dr.innerHTML='<p class="chan-empty">Nessun video o cartella Drive recenti. Incolla un link qui sopra e lo ritroverai in questa sezione.</p>';
+    }else{
+      items.forEach(function(it){
+        var b=document.createElement("button");b.type="button";b.className="recent-card";
+        var t=document.createElement("b");t.textContent=it.title;
+        var s=document.createElement("span");s.textContent=(it.source==="drive-folder"?"Cartella":"Video")+" · "+formatWhen(it.updatedAt);
+        b.appendChild(t);b.appendChild(s);
+        b.addEventListener("click",function(){resumeHistory(it)});
+        dr.appendChild(b);
+      });
+    }
+  }
+}
+
+/* ================= IPTV ================= */
+var channels=[], currentChannel=null, hls=null, retryCount=0, watchdog=null, lastTime=-1, stallTicks=0;
+var currentPlaylistUrl=storageGet(PLAYLIST_KEY)||"", pendingIptvSeek=0, lastIptvSave=0;
+var video=$("#iptvVideo"), iptvStatus=$("#iptvStatus"), playStatus=$("#playStatus");
+
+function parseM3U(text){
+  var lines=String(text||"").split(/\r?\n/), out=[], pending=null;
+  for(var i=0;i<lines.length;i++){
+    var line=lines[i].trim();
+    if(!line) continue;
+    if(line.indexOf("#EXTINF")===0){
+      var comma=line.lastIndexOf(",");
+      var name=comma>=0?line.slice(comma+1).trim():"Canale senza nome";
+      var logo=(line.match(/tvg-logo="([^"]*)"/i)||[])[1]||"";
+      var group=(line.match(/group-title="([^"]*)"/i)||[])[1]||"Senza gruppo";
+      pending={name:name||"Canale senza nome",logo:logo,group:group};
+    }else if(line.charAt(0)==="#"){
+      continue;
+    }else if(/^https?:\/\//i.test(line)){
+      var ch=pending||{name:decodeURIComponent(line.split("/").pop().split("?")[0])||"Stream",logo:"",group:"Senza gruppo"};
+      ch.url=line; out.push(ch); pending=null;
+    }
+  }
+  return out;
+}
+
+function loadChannels(list,sourceLabel){
+  if(!list.length){
+    setStatus(iptvStatus,"error","Nessun canale trovato in "+sourceLabel+". Controlla che sia una playlist M3U valida: ogni canale ha una riga #EXTINF seguita dall'indirizzo dello stream.");
+    return;
+  }
+  channels=list;
+  var groups={};
+  channels.forEach(function(c){groups[c.group]=true});
+  var sel=$("#groupFilter");
+  sel.innerHTML="";
+  var all=document.createElement("option"); all.value=""; all.textContent="Tutti i gruppi"; sel.appendChild(all);
+  var favOpt=document.createElement("option"); favOpt.value="__fav"; favOpt.textContent="★ Preferiti"; sel.appendChild(favOpt);
+  Object.keys(groups).sort().forEach(function(g){
+    var o=document.createElement("option"); o.value=g; o.textContent=g; sel.appendChild(o);
+  });
+  $("#chanSearch").value="";
+  renderGroupChips(); renderHomeShortcuts();
+  renderChannels();
+  setStatus(iptvStatus,"ok","Playlist caricata da "+sourceLabel+": "+channels.length+(channels.length===1?" canale":" canali")+". Tocca un canale per guardarlo.");
+}
+
+function phEl(name){
+  var ph=document.createElement("span"); ph.className="ph";
+  ph.textContent=(name||"?").trim().charAt(0).toUpperCase()||"?";
+  return ph;
+}
+function renderChannels(){
+  var q=$("#chanSearch").value.trim().toLowerCase();
+  var g=$("#groupFilter").value;
+  var list=channels.filter(function(c){
+    var inGroup=!g||(g==="__fav"?isFav(c.url):c.group===g);
+    return inGroup&&(!q||c.name.toLowerCase().indexOf(q)>=0);
+  });
+  var box=$("#chanList"); box.innerHTML="";
+  $("#chanCount").textContent=channels.length
+    ? ("Mostrati "+list.length+" di "+channels.length+" canali")
+    : "Nessun canale caricato";
+  if(!list.length){
+    var empty=document.createElement("div"); empty.className="chan-empty";
+    empty.textContent=!channels.length
+      ? "I canali della tua playlist appariranno qui."
+      : (g==="__fav"&&!q
+        ? "Nessun preferito ancora: tocca la stella accanto a un canale per aggiungerlo qui."
+        : "Nessun canale corrisponde alla ricerca. Prova con un altro nome o gruppo.");
+    box.appendChild(empty); return;
+  }
+  list.slice(0,400).forEach(function(c){
+    var row=document.createElement("div");
+    row.className="chan"+(currentChannel&&currentChannel.url===c.url?" active":"");
+    var btn=document.createElement("button");
+    btn.className="chan-main"; btn.type="button";
+    btn.setAttribute("aria-label","Guarda "+c.name);
+    if(c.logo){
+      var img=document.createElement("img");
+      img.src=c.logo; img.alt=""; img.loading="lazy"; img.referrerPolicy="no-referrer";
+      img.onerror=function(){img.replaceWith(phEl(c.name))};
+      btn.appendChild(img);
+    }else{
+      btn.appendChild(phEl(c.name));
+    }
+    var meta=document.createElement("span"); meta.className="meta";
+    var b=document.createElement("b"); b.textContent=c.name;
+    var s=document.createElement("small"); s.textContent=c.group;
+    meta.appendChild(b); meta.appendChild(s); btn.appendChild(meta);
+    var live=document.createElement("span"); live.className="live"; live.textContent="LIVE";
+    btn.appendChild(live);
+    btn.addEventListener("click",function(){playChannel(c,true)});
+    var fav=document.createElement("button");
+    fav.type="button"; fav.className="fav-btn"+(isFav(c.url)?" on":"");
+    fav.textContent=isFav(c.url)?"★":"☆";
+    fav.setAttribute("aria-label",(isFav(c.url)?"Togli dai preferiti: ":"Aggiungi ai preferiti: ")+c.name);
+    fav.setAttribute("aria-pressed",String(isFav(c.url)));
+    fav.addEventListener("click",function(){toggleFav(c)});
+    row.appendChild(btn); row.appendChild(fav);
+    box.appendChild(row);
+  });
+  if(list.length>400){
+    var more=document.createElement("div"); more.className="chan-empty";
+    more.textContent="Mostrati i primi 400 canali: usa la ricerca per trovare gli altri.";
+    box.appendChild(more);
+  }
+}
+$("#chanSearch").addEventListener("input",renderChannels);
+$("#groupFilter").addEventListener("change",function(){renderChannels();renderGroupChips();});
+
+$("#loadUrlBtn").addEventListener("click",function(){
+  var url=$("#plUrl").value.trim();
+  if(!/^https?:\/\//i.test(url)){
+    setStatus(iptvStatus,"error","Inserisci un indirizzo valido che inizia con http:// o https://."); return;
+  }
+  setStatus(iptvStatus,"info","Scarico la playlist…");
+  fetch(url).then(function(r){
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    return r.text();
+  }).then(function(text){
+    currentPlaylistUrl=url; storageSet(PLAYLIST_KEY,url);
+    loadChannels(parseM3U(text),"URL");
+    noteSettingsChanged();
+  }).catch(function(err){
+    setStatus(iptvStatus,"error","Non riesco a scaricare la playlist da questo indirizzo ("+err.message+"). Spesso è il server del fornitore a bloccare le richieste da altri siti (CORS): in alternativa scarica il file M3U e caricalo con “Carica file M3U”, oppure incolla qui il suo contenuto.");
+  });
+});
+$("#plFile").addEventListener("change",function(e){
+  var f=e.target.files&&e.target.files[0]; if(!f)return;
+  var reader=new FileReader();
+  reader.onload=function(){currentPlaylistUrl="";storageRemove(PLAYLIST_KEY);loadChannels(parseM3U(String(reader.result||"")),"file");noteSettingsChanged()};
+  reader.onerror=function(){setStatus(iptvStatus,"error","Non riesco a leggere questo file. Riprova con un file .m3u o .txt.")};
+  reader.readAsText(f);
+  e.target.value="";
+});
+$("#loadTextBtn").addEventListener("click",function(){
+  var text=$("#plText").value.trim();
+  if(!text){setStatus(iptvStatus,"error","Incolla prima il contenuto della playlist nella casella qui sopra.");return;}
+  currentPlaylistUrl=""; storageRemove(PLAYLIST_KEY);
+  loadChannels(parseM3U(text),"testo incollato");
+  noteSettingsChanged();
+});
+$("#sampleBtn").addEventListener("click",function(){
+  currentPlaylistUrl=""; storageRemove(PLAYLIST_KEY);
+  noteSettingsChanged();
+  loadChannels([
+    {name:"Stream di test (Mux test)",logo:"",group:"Test",url:"https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"},
+    {name:"Stream di test (Apple BipBop)",logo:"",group:"Test",url:"https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8"}
+  ],"canali di test");
+});
+
+/* --- playback: standard HTML5 video + HLS --- */
+function destroyHls(){ if(hls){try{hls.destroy()}catch(e){} hls=null;} }
+function stopWatchdog(){ if(watchdog){clearInterval(watchdog); watchdog=null;} }
+
+function reloadPlaylistSilently(url){
+  fetch(url).then(function(r){
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    return r.text();
+  }).then(function(text){
+    var list=parseM3U(text);
+    if(!list.length)return;
+    channels=list;
+    var groups={};
+    channels.forEach(function(c){groups[c.group]=true});
+    var sel=$("#groupFilter"); sel.innerHTML="";
+    var all=document.createElement("option"); all.value=""; all.textContent="Tutti i gruppi"; sel.appendChild(all);
+    var favOpt=document.createElement("option"); favOpt.value="__fav"; favOpt.textContent="★ Preferiti"; sel.appendChild(favOpt);
+    Object.keys(groups).sort().forEach(function(g){
+      var o=document.createElement("option"); o.value=g; o.textContent=g; sel.appendChild(o);
+    });
+    renderChannels(); renderGroupChips(); renderHomeShortcuts();
+  }).catch(function(){/* il canale ripreso resta comunque in riproduzione */});
+}
+function saveIptvPosition(render){
+  if(!currentChannel)return;
+  var finite=isFinite(video.duration)&&video.duration>0;
+  var position=finite?video.currentTime:(pendingIptvSeek||0);
+  var it=upsertHistory({
+    key:"iptv:"+currentChannel.url, source:"iptv", id:currentChannel.url,
+    title:currentChannel.name, subtitle:currentChannel.group||"",
+    url:currentChannel.url, logo:currentChannel.logo||"",
+    playlistUrl:currentPlaylistUrl||"",
+    position:finite?Math.floor(position):(position>10?Math.floor(position):0),
+    duration:finite?Math.floor(video.duration):0
+  },render);
+  if(render===false)updateHistoryCard(it);
+}
+function playChannel(ch,scroll,resumePos){
+  currentChannel=ch; retryCount=0; stallTicks=0; lastTime=-1;
+  pendingIptvSeek=resumePos||0;
+  saveIptvPosition(true);
+  renderChannels();
+  $("#iptvEmpty").style.display="none";
+  $("#nowPlaying").textContent=ch.name;
+  $("#retryBtn").hidden=false; $("#stopBtn").hidden=false;
+  setStatus(playStatus,"info","Carico “"+ch.name+"”…"+(pendingIptvSeek>10?" Se è un video con durata nota riparto da "+formatClock(pendingIptvSeek)+"; se è una diretta riparto dal punto live.":" Se la connessione è lenta, il player mette in buffer qualche secondo."));
+  startStream(ch.url);
+  if(scroll){
+    var r=$("#iptvShell").getBoundingClientRect();
+    if(r.top<0||r.bottom>window.innerHeight){
+      $("#iptvShell").scrollIntoView({behavior:reduced?"auto":"smooth",block:"center"});
+    }
+  }
+}
+
+function startStream(url){
+  destroyHls(); stopWatchdog();
+  video.removeAttribute("src"); video.load();
+  var isHls=/\.m3u8(\?|#|$)/i.test(url);
+  if(isHls&&window.Hls&&window.Hls.isSupported()){
+    hls=new window.Hls({
+      enableWorker:true, lowLatencyMode:false,
+      backBufferLength:30, maxBufferLength:30, maxMaxBufferLength:60,
+      fragLoadingMaxRetry:4, manifestLoadingMaxRetry:3, levelLoadingMaxRetry:3
+    });
+    hls.loadSource(url);
+    hls.attachMedia(video);
+    hls.on(window.Hls.Events.MANIFEST_PARSED,function(){tryPlay()});
+    hls.on(window.Hls.Events.ERROR,function(_e,data){
+      if(!data||!data.fatal) return;
+      if(data.type===window.Hls.ErrorTypes.NETWORK_ERROR&&retryCount<3){
+        retryCount++;
+        setStatus(playStatus,"info","Connessione interrotta: riprovo automaticamente ("+retryCount+"/3)…");
+        setTimeout(function(){if(hls)hls.startLoad()},1200*retryCount);
+      }else if(data.type===window.Hls.ErrorTypes.MEDIA_ERROR&&retryCount<3){
+        retryCount++;
+        setStatus(playStatus,"info","Errore di decodifica: provo a recuperare lo stream…");
+        try{hls.recoverMediaError()}catch(e){streamError()}
+      }else{
+        streamError();
+      }
+    });
+  }else if(isHls&&video.canPlayType("application/vnd.apple.mpegurl")){
+    video.src=url; tryPlay();
+  }else if(isHls){
+    setStatus(playStatus,"error","Questo browser non supporta lo streaming HLS e la libreria di riproduzione non si è caricata. Ricarica la pagina o prova un altro browser.");
+    return;
+  }else{
+    video.src=url; tryPlay();
+  }
+  startWatchdog();
+}
+function tryPlay(){
+  var p=video.play();
+  if(p&&p.catch)p.catch(function(){
+    setStatus(playStatus,"info","Stream pronto: premi play nel player per iniziare.");
+  });
+}
+function streamError(){
+  stopWatchdog();
+  setStatus(playStatus,"error","Questo canale non si riesce a riprodurre qui. Cause possibili: il server blocca la riproduzione da altri siti (CORS), lo stream è offline o in un formato non supportato dal browser. Prova un altro canale, oppure premi “Riprova”.");
+}
+function startWatchdog(){
+  stopWatchdog();
+  watchdog=setInterval(function(){
+    if(!currentChannel||video.paused||video.ended) {stallTicks=0;return;}
+    if(video.currentTime===lastTime){
+      stallTicks++;
+      if(stallTicks===2){
+        setStatus(playStatus,"info","Buffering… sto ricaricando lo stream per farlo ripartire senza intoppi.");
+        if(hls)try{hls.startLoad()}catch(e){}
+      }
+      if(stallTicks>=5){
+        stallTicks=0;
+        if(retryCount<3){
+          retryCount++;
+          setStatus(playStatus,"info","Lo stream si è fermato: lo ricarico ("+retryCount+"/3)…");
+          if(isFinite(video.duration)&&video.duration>0)pendingIptvSeek=video.currentTime;
+          startStream(currentChannel.url);
+        }else{
+          streamError();
+        }
+      }
+    }else{
+      stallTicks=0;
+    }
+    lastTime=video.currentTime;
+  },3000);
+}
+video.addEventListener("playing",function(){
+  retryCount=0;
+  if(currentChannel){
+    setStatus(playStatus,"ok","In riproduzione: "+currentChannel.name+". Buon viaggio ai passeggeri!");
+    saveIptvPosition(true);
+  }
+});
+video.addEventListener("loadedmetadata",function(){
+  if(pendingIptvSeek>10&&isFinite(video.duration)&&video.duration>0){
+    if(pendingIptvSeek<video.duration-5){
+      try{video.currentTime=pendingIptvSeek}catch(e){}
+      setStatus(playStatus,"ok","Ripreso da "+formatClock(pendingIptvSeek)+".");
+    }
+    pendingIptvSeek=0;
+  }else if(!isFinite(video.duration)){
+    pendingIptvSeek=0; /* diretta: si riparte dal punto live */
+  }
+});
+video.addEventListener("timeupdate",function(){
+  var now=Date.now();
+  if(now-lastIptvSave<5000)return;
+  lastIptvSave=now;
+  if(isFinite(video.duration)&&video.duration>0&&video.currentTime>5)saveIptvPosition(false);
+});
+video.addEventListener("pause",function(){saveIptvPosition(true)});
+video.addEventListener("waiting",function(){
+  if(currentChannel&&!video.paused)
+    setStatus(playStatus,"info","Buffering… la connessione sta ricaricando il video.");
+});
+video.addEventListener("error",function(){
+  if(currentChannel&&!hls)streamError();
+});
+$("#retryBtn").addEventListener("click",function(){
+  if(currentChannel)playChannel(currentChannel,false,
+    (isFinite(video.duration)&&video.duration>0)?video.currentTime:pendingIptvSeek);
+});
+$("#stopBtn").addEventListener("click",function(){
+  saveIptvPosition(true);
+  destroyHls(); stopWatchdog();
+  video.pause(); video.removeAttribute("src"); video.load();
+  currentChannel=null;
+  $("#nowPlaying").textContent="—";
+  $("#retryBtn").hidden=true; $("#stopBtn").hidden=true;
+  $("#iptvEmpty").style.display="";
+  clearStatus(playStatus); renderChannels();
+});
+function goFullscreen(el){
+  var target=el||document.documentElement;
+  var req=target.requestFullscreen||target.webkitRequestFullscreen;
+  if(req){var p=req.call(target); if(p&&p.catch)p.catch(function(){});}
+  else if(video.webkitEnterFullscreen){video.webkitEnterFullscreen();}
+}
+$("#fsBtn").addEventListener("click",function(){goFullscreen($("#iptvShell"))});
+
+/* ================= DRIVE (singolo file o intera cartella) ================= */
+var driveStatus=$("#driveStatus");
+var currentDrive=null, driveView="list";
+function parseDriveInput(input){
+  var s=String(input||"").trim();
+  if(!s)return null;
+  if(/^[-\w]{20,}$/.test(s))return {type:"file",id:s};
+  var url;
+  try{url=new URL(/^https?:\/\//i.test(s)?s:"https://"+s);}catch(e){return null;}
+  var host=url.hostname.toLowerCase();
+  if(host!=="drive.google.com"&&host!=="docs.google.com")return null;
+  var path=url.pathname;
+  var m;
+  /* cartella: /drive/folders/ID, /drive/u/0/folders/ID, embeddedfolderview?id=ID */
+  m=path.match(/\/(?:drive\/(?:u\/\d+\/)?)?folders\/([-\w]{10,})/);
+  if(m)return {type:"folder",id:m[1]};
+  if(/embeddedfolderview/i.test(path)){
+    var fid=url.searchParams.get("id")||"";
+    if(/^[-\w]{10,}$/.test(fid))return {type:"folder",id:fid};
+    return null;
+  }
+  /* singolo file: /file/d/ID/view, /d/ID, open?id=ID */
+  m=path.match(/\/file\/d\/([-\w]{10,})/)||path.match(/\/d\/([-\w]{10,})/);
+  if(m)return {type:"file",id:m[1]};
+  var qid=url.searchParams.get("id")||"";
+  if(/^[-\w]{10,}$/.test(qid))return {type:"file",id:qid};
+  return null;
+}
+function driveFolderSrc(id,view){
+  return "https://drive.google.com/embeddedfolderview?id="+encodeURIComponent(id)+"#"+view;
+}
+function setDriveView(view){
+  driveView=view;
+  $("#driveListBtn").setAttribute("aria-pressed",String(view==="list"));
+  $("#driveGridBtn").setAttribute("aria-pressed",String(view==="grid"));
+  if(currentDrive&&currentDrive.type==="folder"){
+    $("#driveFrame").src=driveFolderSrc(currentDrive.id,view);
+  }
+}
+$("#driveListBtn").addEventListener("click",function(){setDriveView("list")});
+$("#driveGridBtn").addEventListener("click",function(){setDriveView("grid")});
+function openDrive(parsed){
+  if(!parsed){
+    setStatus(driveStatus,"error","Non riconosco questo link. Incolla il link di una cartella (drive.google.com/drive/folders/…) o di un singolo video (drive.google.com/file/d/…/view), oppure solo l'ID del file.");
+    return;
+  }
+  currentDrive=parsed;
+  upsertHistory(parsed.type==="folder"
+    ? {key:"drive-folder:"+parsed.id,source:"drive-folder",id:parsed.id,
+       title:"Cartella Drive",subtitle:"ID "+parsed.id.slice(0,10)+"…",position:0}
+    : {key:"drive-file:"+parsed.id,source:"drive-file",id:parsed.id,
+       title:"Video Drive",subtitle:"ID "+parsed.id.slice(0,10)+"…",position:0},true);
+  var frame=$("#driveFrame"), wrap=$("#driveFrameWrap"), ext=$("#driveOpenExternal");
+  frame.hidden=false;
+  $("#driveEmpty").style.display="none";
+  ext.hidden=false;
+  if(parsed.type==="folder"){
+    wrap.classList.add("folder-mode");
+    $("#driveViewToggle").hidden=false;
+    frame.title="Cartella Google Drive";
+    frame.src=driveFolderSrc(parsed.id,driveView);
+    ext.href="https://drive.google.com/drive/folders/"+encodeURIComponent(parsed.id);
+    $("#driveNow").textContent="Cartella "+parsed.id.slice(0,10)+"…";
+    setStatus(driveStatus,"info","Apro la cartella di Drive… Sfogliala in lista o in griglia e tocca un video per aprirlo. Se compare “richiedi accesso”, la cartella o i suoi file non sono condivisi con chi sta guardando: su Drive imposta “Chiunque abbia il link” e ricarica.");
+  }else{
+    wrap.classList.remove("folder-mode");
+    $("#driveViewToggle").hidden=true;
+    frame.title="Anteprima video Google Drive";
+    frame.src="https://drive.google.com/file/d/"+encodeURIComponent(parsed.id)+"/preview";
+    ext.href="https://drive.google.com/file/d/"+encodeURIComponent(parsed.id)+"/view";
+    $("#driveNow").textContent="Video "+parsed.id.slice(0,10)+"…";
+    setStatus(driveStatus,"info","Apro l'anteprima di Drive… Se compare “richiedi accesso”, il file non è condiviso con chi sta guardando: su Drive imposta “Chiunque abbia il link” e ricarica.");
+  }
+  var r=wrap.getBoundingClientRect();
+  if(r.top<0||r.bottom>window.innerHeight)
+    wrap.scrollIntoView({behavior:reduced?"auto":"smooth",block:"center"});
+}
+$("#driveLoadBtn").addEventListener("click",function(){
+  openDrive(parseDriveInput($("#driveInput").value));
+});
+$("#driveInput").addEventListener("keydown",function(e){
+  if(e.key==="Enter"){e.preventDefault();$("#driveLoadBtn").click();}
+});
+$("#driveResetBtn").addEventListener("click",function(){
+  var frame=$("#driveFrame");
+  currentDrive=null;
+  frame.removeAttribute("src"); frame.hidden=true;
+  $("#driveFrameWrap").classList.remove("folder-mode");
+  $("#driveViewToggle").hidden=true;
+  $("#driveOpenExternal").hidden=true;
+  $("#driveEmpty").style.display="";
+  $("#driveInput").value=""; $("#driveNow").textContent="—";
+  clearStatus(driveStatus);
+});
+$("#driveFsBtn").addEventListener("click",function(){
+  var frame=$("#driveFrame");
+  goFullscreen(frame.hidden?frame.parentElement:frame);
+});
+
+/* ================= YOUTUBE ================= */
+var ytStatus=$("#ytStatus");
+function openYouTubeSearch(){
+  var q=$("#ytSearch").value.trim();
+  if(!q){
+    setStatus(ytStatus,"error","Scrivi prima che cosa vuoi cercare su YouTube, per esempio il titolo di un video o il nome di un canale.");
+    $("#ytSearch").focus();
+    return;
+  }
+  clearStatus(ytStatus);
+  window.open("https://www.youtube.com/results?search_query="+encodeURIComponent(q),"_blank","noopener");
+}
+$("#ytSearchBtn").addEventListener("click",openYouTubeSearch);
+$("#ytSearch").addEventListener("keydown",function(e){
+  if(e.key==="Enter"){e.preventDefault();openYouTubeSearch();}
+});
+function parseYouTubeTime(raw){
+  if(!raw)return 0;
+  if(/^\d+$/.test(raw))return parseInt(raw,10);
+  var m=String(raw).match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/);
+  if(!m||(!m[1]&&!m[2]&&!m[3]))return 0;
+  return (parseInt(m[1]||"0",10)*3600)+(parseInt(m[2]||"0",10)*60)+parseInt(m[3]||"0",10);
+}
+function parseYouTube(input){
+  var s=String(input||"").trim();
+  if(!s)return null;
+  if(/^[\w-]{11}$/.test(s))return {video:s,playlist:"",start:0};
+  var url;
+  try{url=new URL(/^https?:\/\//i.test(s)?s:"https://"+s);}catch(e){return null;}
+  var host=url.hostname.toLowerCase().replace(/^(www\.|m\.|music\.)/,"");
+  if(host!=="youtube.com"&&host!=="youtube-nocookie.com"&&host!=="youtu.be")return null;
+  var videoId="",playlist=url.searchParams.get("list")||"";
+  if(host==="youtu.be"){
+    videoId=url.pathname.split("/")[1]||"";
+  }else if(url.pathname==="/watch"){
+    videoId=url.searchParams.get("v")||"";
+  }else{
+    var m=url.pathname.match(/^\/(?:shorts|live|embed|v)\/([\w-]{11})/);
+    if(m)videoId=m[1];
+  }
+  if(videoId&&!/^[\w-]{11}$/.test(videoId))videoId="";
+  if(playlist&&!/^[\w-]+$/.test(playlist))playlist="";
+  if(!videoId&&!playlist)return null;
+  var start=parseYouTubeTime(url.searchParams.get("t")||url.searchParams.get("start")||"");
+  return {video:videoId,playlist:playlist,start:start};
+}
+/* Player ufficiale YouTube (IFrame API): permette di leggere il minuto
+   corrente e di ripartire dal secondo salvato in "Continua a guardare". */
+var ytPlayer=null, ytCurrent=null, ytPoll=null, ytPending=null, ytFallbackTimer=null;
+window.onYouTubeIframeAPIReady=function(){
+  if(ytPending){var p=ytPending; ytPending=null; createYtPlayer(p);}
+};
+function ytApiReady(){return !!(window.YT&&window.YT.Player)}
+function stopYtPoll(){if(ytPoll){clearInterval(ytPoll);ytPoll=null;}}
+function startYtPoll(){
+  stopYtPoll();
+  ytPoll=setInterval(function(){saveYtPosition(false)},3000);
+}
+function saveYtPosition(render){
+  if(!ytPlayer||!ytCurrent)return;
+  try{
+    var data=(ytPlayer.getVideoData&&ytPlayer.getVideoData())||{};
+    var videoId=data.video_id||ytCurrent.video;
+    if(!videoId)return;
+    var position=ytPlayer.getCurrentTime?ytPlayer.getCurrentTime():0;
+    var duration=ytPlayer.getDuration?ytPlayer.getDuration():0;
+    if(!isFinite(position))position=0;
+    if(!isFinite(duration))duration=0;
+    ytCurrent.video=videoId;
+    var it=upsertHistory({
+      key:"youtube:"+videoId, source:"youtube", id:videoId,
+      title:data.title||undefined,
+      subtitle:ytCurrent.playlist?"Playlist YouTube":"",
+      playlist:ytCurrent.playlist||"",
+      position:Math.floor(position),
+      duration:duration?Math.floor(duration):0
+    },render);
+    if(render===false)updateHistoryCard(it);
+    if(data.title)$("#ytNow").textContent=data.title;
+  }catch(e){/* player non ancora pronto */}
+}
+function destroyYtPlayer(){
+  stopYtPoll();
+  if(ytFallbackTimer){clearTimeout(ytFallbackTimer);ytFallbackTimer=null;}
+  ytPending=null;
+  if(ytPlayer){try{ytPlayer.destroy()}catch(e){} ytPlayer=null;}
+  $("#ytPlayerHost").innerHTML="";
+}
+function createYtPlayer(parsed){
+  destroyYtPlayer();
+  var host=$("#ytPlayerHost");
+  var mount=document.createElement("div");
+  mount.id="ytPlayerMount";
+  host.appendChild(mount);
+  var vars={autoplay:1,rel:0,playsinline:1};
+  if(parsed.start>0)vars.start=Math.floor(parsed.start);
+  if(parsed.playlist){vars.list=parsed.playlist;vars.listType="playlist";}
+  ytPlayer=new window.YT.Player(mount,{
+    width:"100%",height:"100%",
+    videoId:parsed.video||undefined,
+    playerVars:vars,
+    events:{
+      onReady:function(e){
+        try{
+          if(!parsed.video&&parsed.playlist){
+            e.target.loadPlaylist({list:parsed.playlist,listType:"playlist",
+              startSeconds:Math.floor(parsed.start||0)});
+          }else if(parsed.start>5){
+            e.target.seekTo(parsed.start,true);
+          }
+          e.target.playVideo();
+        }catch(err){}
+        saveYtPosition(true);
+        startYtPoll();
+      },
+      onStateChange:function(e){
+        var S=window.YT.PlayerState;
+        if(e.data===S.PLAYING){saveYtPosition(true);startYtPoll();}
+        else if(e.data===S.PAUSED){saveYtPosition(true);}
+        else if(e.data===S.ENDED){
+          saveYtPosition(true);
+          var last=true;
+          try{
+            var list=ytPlayer.getPlaylist&&ytPlayer.getPlaylist();
+            var idx=ytPlayer.getPlaylistIndex?ytPlayer.getPlaylistIndex():-1;
+            if(list&&list.length&&idx>=0&&idx<list.length-1)last=false;
+          }catch(err){}
+          if(last&&ytCurrent&&ytCurrent.video){
+            removeHistory("youtube:"+ytCurrent.video);
+            setStatus(ytStatus,"ok","Video finito: l'ho tolto da “Continua a guardare”.");
+          }
+        }
+      },
+      onError:function(){
+        setStatus(ytStatus,"error","YouTube non può riprodurre questo video qui: potrebbe essere privato, con incorporamento disattivato dal proprietario o con limiti di età. Prova ad aprirlo direttamente su YouTube.");
+      }
+    }
+  });
+}
+function openYouTubeFallback(parsed){
+  /* Se l'API di YouTube non si carica, player incorporato classico:
+     riparte comunque dal secondo salvato, ma la posizione non si aggiorna. */
+  destroyYtPlayer();
+  var params=["autoplay=1","rel=0","playsinline=1"];
+  if(parsed.playlist)params.push("list="+encodeURIComponent(parsed.playlist));
+  if(parsed.start>0)params.push("start="+Math.floor(parsed.start));
+  var frame=document.createElement("iframe");
+  frame.title="Player video YouTube";
+  frame.allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen";
+  frame.allowFullscreen=true;
+  frame.referrerPolicy="strict-origin-when-cross-origin";
+  frame.src=parsed.video
+    ? "https://www.youtube-nocookie.com/embed/"+encodeURIComponent(parsed.video)+"?"+params.join("&")
+    : "https://www.youtube-nocookie.com/embed/videoseries?"+params.join("&");
+  $("#ytPlayerHost").appendChild(frame);
+}
+function openYouTube(parsed){
+  if(!parsed){
+    setStatus(ytStatus,"error","Non riconosco questo link. Incolla un link YouTube completo (youtube.com/watch?v=…, youtu.be/…, uno Short, una diretta o una playlist) oppure solo l'ID del video.");
+    return;
+  }
+  saveYtPosition(true);
+  ytCurrent={video:parsed.video||"",playlist:parsed.playlist||""};
+  var host=$("#ytPlayerHost");
+  host.hidden=false;
+  $("#ytEmpty").style.display="none";
+  $("#ytNow").textContent=parsed.video
+    ? "Video YouTube"+(parsed.playlist?" · playlist":"")
+    : "Playlist YouTube";
+  if(parsed.video){
+    upsertHistory({
+      key:"youtube:"+parsed.video,source:"youtube",id:parsed.video,
+      title:(findHistory("youtube:"+parsed.video)||{}).title||"Video YouTube",
+      subtitle:parsed.playlist?"Playlist YouTube":"",
+      playlist:parsed.playlist||"",
+      position:Math.floor(parsed.start||0)
+    },true);
+  }
+  setStatus(ytStatus,"info",parsed.start>5
+    ? "Riprendo da "+formatClock(parsed.start)+": apro il player di YouTube… Se non parte da solo, premi play nel riquadro."
+    : "Apro il player di YouTube… Se non parte da solo, premi play nel riquadro. ZioSem ricorderà il punto in cui lo lasci.");
+  if(ytApiReady()){
+    createYtPlayer(parsed);
+  }else{
+    destroyYtPlayer();
+    ytPending=parsed;
+    ytFallbackTimer=setTimeout(function(){
+      if(ytPending===parsed){ytPending=null;openYouTubeFallback(parsed);}
+    },4000);
+  }
+  var r=host.getBoundingClientRect();
+  if(r.top<0||r.bottom>window.innerHeight)
+    host.scrollIntoView({behavior:reduced?"auto":"smooth",block:"center"});
+}
+$("#ytLoadBtn").addEventListener("click",function(){
+  var parsed=parseYouTube($("#ytInput").value);
+  if(parsed&&parsed.video&&!parsed.start){
+    var saved=findHistory("youtube:"+parsed.video);
+    if(saved&&saved.position>10&&(!saved.duration||saved.position<saved.duration-10)){
+      parsed.start=saved.position;
+      if(!parsed.playlist&&saved.playlist)parsed.playlist=saved.playlist;
+    }
+  }
+  openYouTube(parsed);
+});
+$("#ytInput").addEventListener("keydown",function(e){
+  if(e.key==="Enter"){e.preventDefault();$("#ytLoadBtn").click();}
+});
+$("#ytResetBtn").addEventListener("click",function(){
+  saveYtPosition(true);
+  destroyYtPlayer();
+  ytCurrent=null;
+  $("#ytPlayerHost").hidden=true;
+  $("#ytEmpty").style.display="";
+  $("#ytInput").value=""; $("#ytNow").textContent="—";
+  clearStatus(ytStatus);
+});
+$("#ytFsBtn").addEventListener("click",function(){
+  var host=$("#ytPlayerHost");
+  var frame=host.querySelector("iframe");
+  goFullscreen(host.hidden?host.parentElement:(frame||host));
+});
+
+/* ================= ACCOUNT E SINCRONIZZAZIONE (Supabase) =================
+   Account gratuito email+password. La chiave qui sotto è la publishable key
+   del progetto di Samuele: è pensata per il browser, i dati sono protetti
+   dalle policy RLS (ogni utente vede solo le proprie righe).
+   Senza accesso tutto resta locale, esattamente come prima. */
+var SUPABASE_URL="https://njfvavpqcvlfheehoyai.supabase.co";
+var SUPABASE_PUBLISHABLE_KEY="sb_publishable_BKKD1hwLNKPPRqK34ZPwaA_HS9owi92";
+var supabaseClient=null, currentUser=null, syncSetupPending=false;
+var dirtyHistory={}, historySyncTimer=null, lastHistoryFlush=0, pullingRemote=false, lastPullAt=0;
+var deletedKeys={}, settingsSyncTimer=null;
+var SETTINGS_TS_KEY="ziosem.settingsUpdatedAt.v1";
+var localSettingsUpdatedAt=parseInt(storageGet(SETTINGS_TS_KEY)||"0",10)||0;
+
+function isMissingTableError(err){
+  if(!err)return false;
+  var msg=String(err.message||err.details||"").toLowerCase();
+  return err.code==="42P01"||err.code==="PGRST205"||
+    msg.indexOf("does not exist")>=0||msg.indexOf("schema cache")>=0||
+    msg.indexOf("could not find the table")>=0;
+}
+function setSyncSetupPending(on){
+  syncSetupPending=!!on;
+  var note=$("#syncSetupNote");
+  if(note)note.hidden=!syncSetupPending;
+}
+function setSyncState(msg){
+  var el=$("#syncStateText"); if(el)el.textContent=msg;
+}
+function syncTimeNow(){
+  try{return new Intl.DateTimeFormat("it-IT",{hour:"2-digit",minute:"2-digit"}).format(new Date())}
+  catch(e){return ""}
+}
+function renderAccount(){
+  var signedIn=!!currentUser;
+  $("#authSignedOut").hidden=signedIn;
+  $("#authSignedIn").hidden=!signedIn;
+  var pill=$("#accountPill");
+  if(pill)pill.textContent=signedIn?"GRATIS · SINCRONIZZATO":"GRATIS · ACCOUNT FACOLTATIVO";
+  var cp=$("#continuePrivacy");
+  if(cp)cp.innerHTML=signedIn
+    ? "Sei collegato con il tuo account: questa cronologia è <strong>sincronizzata tra i tuoi dispositivi</strong>. Tocca una scheda e riparti dallo stesso punto, ovunque."
+    : "ZioSem tiene traccia di ciò che guardi <strong>solo in questo browser, su questo dispositivo</strong>. Accedi dalle Impostazioni per sincronizzarla anche sugli altri dispositivi. Chiudi pure il browser: quando torni, riparti da qui con un tocco.";
+  if(signedIn)$("#accountEmail").textContent=currentUser.email||"Account attivo";
+}
+function authErrorMessage(err){
+  var msg=String((err&&err.message)||"");
+  var low=msg.toLowerCase();
+  if(low.indexOf("invalid login credentials")>=0)
+    return "Email o password non corretti. Controllali e riprova; se non hai ancora un account, tocca “Crea account”.";
+  if(low.indexOf("already registered")>=0||low.indexOf("already exists")>=0)
+    return "Esiste già un account con questa email: tocca “Accedi” con la tua password.";
+  if(low.indexOf("email not confirmed")>=0)
+    return "Devi prima confermare l'email: apri il messaggio di conferma che ti abbiamo inviato, poi torna qui e tocca “Accedi”.";
+  if(low.indexOf("password")>=0&&(low.indexOf("at least")>=0||low.indexOf("too short")>=0||low.indexOf("weak")>=0))
+    return "La password è troppo corta o troppo debole: scegline una di almeno 6 caratteri.";
+  if(low.indexOf("invalid email")>=0||low.indexOf("unable to validate email")>=0)
+    return "L'indirizzo email non sembra valido: controllalo e riprova.";
+  if(low.indexOf("rate limit")>=0||low.indexOf("too many")>=0)
+    return "Troppi tentativi ravvicinati: aspetta qualche minuto e riprova.";
+  if(low.indexOf("failed to fetch")>=0||low.indexOf("network")>=0)
+    return "Connessione non riuscita: controlla la rete e riprova. Intanto ZioSem continua a funzionare su questo dispositivo.";
+  return "Qualcosa non ha funzionato ("+(msg||"errore sconosciuto")+"). Riprova tra poco; intanto ZioSem continua a funzionare su questo dispositivo.";
+}
+function setAuthBusy(busy){
+  ["#signInBtn","#signUpBtn","#signOutBtn","#syncNowBtn"].forEach(function(sel){
+    var b=$(sel); if(b)b.disabled=!!busy;
+  });
+}
+function readCredentials(){
+  var email=$("#syncEmail").value.trim();
+  var password=$("#syncPassword").value;
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+    setStatus($("#authStatus"),"error","Inserisci un indirizzo email valido, per esempio nome@esempio.it.");
+    $("#syncEmail").focus(); return null;
+  }
+  if(!password||password.length<6){
+    setStatus($("#authStatus"),"error","La password deve avere almeno 6 caratteri.");
+    $("#syncPassword").focus(); return null;
+  }
+  return {email:email,password:password};
+}
+function ensureSupabase(){
+  if(supabaseClient)return true;
+  if(!window.supabase||!window.supabase.createClient){
+    setStatus($("#authStatus"),"error","Il servizio account non si è caricato (forse la connessione è lenta). Ricarica la pagina e riprova; intanto ZioSem funziona senza account.");
+    return false;
+  }
+  initSupabase();
+  return !!supabaseClient;
+}
+
+/* ----- cronologia: invio (con debounce) ----- */
+function historyRow(it){
+  var thumb=null;
+  if(it.source==="youtube"&&/^[\w-]{11}$/.test(it.id))thumb="https://i.ytimg.com/vi/"+it.id+"/hqdefault.jpg";
+  else if(it.logo)thumb=it.logo;
+  return {
+    user_id:currentUser.id,
+    source:it.source,
+    item_key:String(it.id),
+    title:it.title||null,
+    thumbnail:thumb,
+    payload:it,
+    position_seconds:(typeof it.position==="number"?it.position:null),
+    duration_seconds:(typeof it.duration==="number"&&it.duration>0?it.duration:null),
+    updated_at:new Date(it.updatedAt||Date.now()).toISOString()
+  };
+}
+function queueHistorySync(it,immediate){
+  if(!currentUser||!it)return;
+  dirtyHistory[it.key]=it;
+  if(immediate){flushHistorySync();return;}
+  /* aggiornamenti di posizione frequenti: sincronizza al massimo ogni ~15s */
+  if(historySyncTimer)return;
+  var wait=Math.max(0,15000-(Date.now()-lastHistoryFlush));
+  historySyncTimer=setTimeout(function(){
+    historySyncTimer=null; flushHistorySync();
+  },wait);
+}
+function flushHistorySync(){
+  if(historySyncTimer){clearTimeout(historySyncTimer);historySyncTimer=null;}
+  if(!currentUser||!supabaseClient)return Promise.resolve();
+  var items=Object.keys(dirtyHistory).map(function(k){return dirtyHistory[k]});
+  if(!items.length)return Promise.resolve();
+  dirtyHistory={};
+  lastHistoryFlush=Date.now();
+  if(syncSetupPending){
+    items.forEach(function(it){dirtyHistory[it.key]=it});
+    return Promise.resolve();
+  }
+  return supabaseClient.from("watch_history")
+    .upsert(items.map(historyRow),{onConflict:"user_id,source,item_key"})
+    .then(function(res){
+      if(res.error){
+        if(isMissingTableError(res.error)){
+          setSyncSetupPending(true);
+          items.forEach(function(it){dirtyHistory[it.key]=it});
+        }else{
+          items.forEach(function(it){if(!dirtyHistory[it.key])dirtyHistory[it.key]=it});
+          setSyncState("Sincronizzazione in pausa: riprovo automaticamente. La cronologia resta salvata su questo dispositivo.");
+        }
+      }else{
+        setSyncSetupPending(false);
+        setSyncState("Sincronizzato alle "+syncTimeNow()+": cronologia, preferiti e playlist ti seguono su tutti i dispositivi.");
+      }
+    }).catch(function(){
+      items.forEach(function(it){if(!dirtyHistory[it.key])dirtyHistory[it.key]=it});
+    });
+}
+function deleteRemoteHistoryItem(it){
+  deletedKeys[it.key]=Date.now();
+  delete dirtyHistory[it.key];
+  if(!currentUser||!supabaseClient)return;
+  supabaseClient.from("watch_history").delete()
+    .eq("user_id",currentUser.id).eq("source",it.source).eq("item_key",String(it.id))
+    .then(function(res){
+      if(res.error&&isMissingTableError(res.error))setSyncSetupPending(true);
+    }).catch(function(){});
+}
+function deleteRemoteHistoryAll(removed){
+  removed.forEach(function(it){deletedKeys[it.key]=Date.now();delete dirtyHistory[it.key];});
+  if(!currentUser||!supabaseClient)return;
+  supabaseClient.from("watch_history").delete().eq("user_id",currentUser.id)
+    .then(function(res){
+      if(res.error&&isMissingTableError(res.error))setSyncSetupPending(true);
+      else setSyncState("Cronologia cancellata anche dal tuo account, su tutti i dispositivi.");
+    }).catch(function(){});
+}
+
+/* ----- cronologia: ricezione e fusione (vince il più recente) ----- */
+function rowToHistoryItem(row){
+  var it=(row.payload&&typeof row.payload==="object")?row.payload:{};
+  it.source=row.source;
+  it.id=row.item_key;
+  it.key=row.source+":"+row.item_key;
+  if(row.title)it.title=row.title;
+  if(!it.title)it.title="Video";
+  if(row.position_seconds!=null)it.position=Math.floor(row.position_seconds);
+  if(row.duration_seconds!=null)it.duration=Math.floor(row.duration_seconds);
+  it.updatedAt=Date.parse(row.updated_at)||it.updatedAt||Date.now();
+  return it;
+}
+function pullRemoteHistory(){
+  if(!currentUser||!supabaseClient||pullingRemote)return Promise.resolve();
+  pullingRemote=true;
+  return supabaseClient.from("watch_history").select("*")
+    .order("updated_at",{ascending:false}).limit(60)
+    .then(function(res){
+      pullingRemote=false;
+      if(res.error){
+        if(isMissingTableError(res.error))setSyncSetupPending(true);
+        return;
+      }
+      setSyncSetupPending(false);
+      var remoteByKey={};
+      (res.data||[]).forEach(function(row){
+        var it=rowToHistoryItem(row);
+        if(!deletedKeys[it.key])remoteByKey[it.key]=it;
+      });
+      var localByKey={};
+      historyItems.forEach(function(it){localByKey[it.key]=it});
+      var merged=[], seen={};
+      Object.keys(localByKey).forEach(function(key){
+        seen[key]=true;
+        var local=localByKey[key], remote=remoteByKey[key];
+        if(!remote){
+          merged.push(local);
+          dirtyHistory[key]=local; /* solo locale: sale sull'account */
+        }else if((local.updatedAt||0)>=(remote.updatedAt||0)){
+          merged.push(local);
+          if((local.updatedAt||0)>(remote.updatedAt||0))dirtyHistory[key]=local;
+        }else{
+          merged.push(remote);
+          delete dirtyHistory[key];
+        }
+      });
+      Object.keys(remoteByKey).forEach(function(key){
+        if(!seen[key])merged.push(remoteByKey[key]);
+      });
+      merged.sort(function(a,b){return (b.updatedAt||0)-(a.updatedAt||0)});
+      historyItems=merged.slice(0,HISTORY_MAX);
+      saveHistory(); renderHistory();
+      setSyncState("Sincronizzato alle "+syncTimeNow()+": cronologia, preferiti e playlist ti seguono su tutti i dispositivi.");
+      flushHistorySync();
+    }).catch(function(){pullingRemote=false;});
+}
+
+/* ----- preferiti e playlist (user_settings) ----- */
+function noteSettingsChanged(){
+  localSettingsUpdatedAt=Date.now();
+  storageSet(SETTINGS_TS_KEY,String(localSettingsUpdatedAt));
+  if(!currentUser)return;
+  if(settingsSyncTimer)clearTimeout(settingsSyncTimer);
+  settingsSyncTimer=setTimeout(function(){settingsSyncTimer=null;pushSettings();},800);
+}
+function pushSettings(){
+  if(!currentUser||!supabaseClient||syncSetupPending)return Promise.resolve();
+  return supabaseClient.from("user_settings").upsert({
+    user_id:currentUser.id,
+    settings:{
+      favorites:favorites.slice(),
+      playlistUrl:currentPlaylistUrl||"",
+      updatedAt:localSettingsUpdatedAt
+    },
+    updated_at:new Date(localSettingsUpdatedAt||Date.now()).toISOString()
+  },{onConflict:"user_id"}).then(function(res){
+    if(res.error&&isMissingTableError(res.error))setSyncSetupPending(true);
+  }).catch(function(){});
+}
+function pullSettings(){
+  if(!currentUser||!supabaseClient)return Promise.resolve();
+  return supabaseClient.from("user_settings").select("*")
+    .eq("user_id",currentUser.id).maybeSingle()
+    .then(function(res){
+      if(res.error){
+        if(isMissingTableError(res.error))setSyncSetupPending(true);
+        return;
+      }
+      setSyncSetupPending(false);
+      if(!res.data){
+        if(favorites.length||currentPlaylistUrl||localSettingsUpdatedAt)pushSettings();
+        return;
+      }
+      var remote=res.data.settings||{};
+      var remoteTs=remote.updatedAt||Date.parse(res.data.updated_at)||0;
+      if(remoteTs>localSettingsUpdatedAt){
+        if(Array.isArray(remote.favorites)){
+          favorites=remote.favorites.filter(function(u){return typeof u==="string"});
+          storageSet(FAV_KEY,JSON.stringify(favorites));
+        }
+        if(typeof remote.playlistUrl==="string"){
+          currentPlaylistUrl=remote.playlistUrl;
+          if(currentPlaylistUrl){
+            storageSet(PLAYLIST_KEY,currentPlaylistUrl);
+            $("#plUrl").value=currentPlaylistUrl;
+          }else{
+            storageRemove(PLAYLIST_KEY);
+          }
+        }
+        localSettingsUpdatedAt=remoteTs;
+        storageSet(SETTINGS_TS_KEY,String(localSettingsUpdatedAt));
+        renderChannels(); renderGroupChips(); renderHomeShortcuts();
+      }else if(localSettingsUpdatedAt>remoteTs){
+        pushSettings();
+      }
+    }).catch(function(){});
+}
+function syncAllNow(){
+  if(!currentUser)return Promise.resolve();
+  lastPullAt=Date.now();
+  return pullRemoteHistory().then(pullSettings).then(function(){return flushHistorySync()});
+}
+
+/* ----- accesso / registrazione / uscita ----- */
+function onSignedIn(user,announce){
+  var changed=!currentUser||currentUser.id!==user.id;
+  currentUser=user;
+  renderAccount();
+  if(announce)
+    setStatus($("#authStatus"),"ok","Accesso effettuato come "+(user.email||"")+". Sincronizzo cronologia, preferiti e playlist…");
+  if(changed)syncAllNow();
+}
+function onSignedOut(){
+  currentUser=null;
+  dirtyHistory={};
+  setSyncSetupPending(false);
+  renderAccount();
+}
+function initSupabase(){
+  if(supabaseClient)return;
+  if(!window.supabase||!window.supabase.createClient)return;
+  try{
+    supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{
+      auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,
+            storage:window.localStorage,storageKey:"ziosem.supabase.auth"}
+    });
+  }catch(e){supabaseClient=null;return;}
+  supabaseClient.auth.onAuthStateChange(function(event,session){
+    if(session&&session.user){
+      if(event==="SIGNED_IN"||event==="INITIAL_SESSION")onSignedIn(session.user,false);
+      else if(!currentUser)onSignedIn(session.user,false);
+    }else if(event==="SIGNED_OUT"){
+      onSignedOut();
+    }
+  });
+  supabaseClient.auth.getSession().then(function(res){
+    var session=res&&res.data&&res.data.session;
+    if(session&&session.user)onSignedIn(session.user,false);
+    else renderAccount();
+  }).catch(function(){renderAccount();});
+}
+$("#authForm").addEventListener("submit",function(e){
+  e.preventDefault();
+  var cred=readCredentials(); if(!cred||!ensureSupabase())return;
+  setAuthBusy(true);
+  clearStatus($("#authStatus"));
+  supabaseClient.auth.signInWithPassword({email:cred.email,password:cred.password})
+    .then(function(res){
+      setAuthBusy(false);
+      if(res.error){
+        setStatus($("#authStatus"),"error",authErrorMessage(res.error));
+        return;
+      }
+      $("#syncPassword").value="";
+      if(res.data&&res.data.user)onSignedIn(res.data.user,true);
+    }).catch(function(err){
+      setAuthBusy(false);
+      setStatus($("#authStatus"),"error",authErrorMessage(err));
+    });
+});
+$("#signUpBtn").addEventListener("click",function(){
+  var cred=readCredentials(); if(!cred||!ensureSupabase())return;
+  setAuthBusy(true);
+  clearStatus($("#authStatus"));
+  supabaseClient.auth.signUp({email:cred.email,password:cred.password})
+    .then(function(res){
+      setAuthBusy(false);
+      if(res.error){
+        setStatus($("#authStatus"),"error",authErrorMessage(res.error));
+        return;
+      }
+      $("#syncPassword").value="";
+      if(res.data&&res.data.session&&res.data.user){
+        onSignedIn(res.data.user,false);
+        setStatus($("#authStatus"),"ok","Account creato e accesso effettuato come "+cred.email+". Da ora cronologia, preferiti e playlist si sincronizzano tra i tuoi dispositivi.");
+      }else{
+        setStatus($("#authStatus"),"ok","Account creato. Controlla la tua email ("+cred.email+") e tocca il link di conferma, poi torna qui e accedi con email e password.");
+      }
+    }).catch(function(err){
+      setAuthBusy(false);
+      setStatus($("#authStatus"),"error",authErrorMessage(err));
+    });
+});
+$("#signOutBtn").addEventListener("click",function(){
+  if(!ensureSupabase())return;
+  setAuthBusy(true);
+  /* prima manda le ultime modifiche, poi esci; la cronologia locale resta */
+  flushHistorySync().then(pushSettings).then(function(){
+    return supabaseClient.auth.signOut();
+  }).then(function(){
+    setAuthBusy(false);
+    onSignedOut();
+    setStatus($("#authStatus"),"info","Sei uscito. La cronologia resta salvata su questo dispositivo; accedi di nuovo quando vuoi per sincronizzarla.");
+  }).catch(function(){
+    setAuthBusy(false);
+    onSignedOut();
+  });
+});
+$("#syncNowBtn").addEventListener("click",function(){
+  if(!currentUser)return;
+  setSyncState("Sincronizzazione in corso…");
+  syncAllNow().then(function(){
+    if(!syncSetupPending)
+      setSyncState("Sincronizzato alle "+syncTimeNow()+": cronologia, preferiti e playlist ti seguono su tutti i dispositivi.");
+  });
+});
+/* al ritorno sulla pagina, riallinea con gli altri dispositivi */
+function pullOnReturn(){
+  if(!currentUser||document.visibilityState==="hidden")return;
+  if(Date.now()-lastPullAt<5000)return;
+  syncAllNow();
+}
+window.addEventListener("focus",pullOnReturn);
+document.addEventListener("visibilitychange",function(){
+  if(document.visibilityState==="visible")pullOnReturn();
+});
+initSupabase();
+renderAccount();
+
+
+/* ---------- avvio: cronologia subito visibile + salvataggio alla chiusura ---------- */
+renderHistory(); renderGroupChips(); renderHomeShortcuts();
+if(currentPlaylistUrl){
+  $("#plUrl").value=currentPlaylistUrl;
+  setStatus(iptvStatus,"info","Ho ricordato l'ultima playlist caricata da URL su questo dispositivo: premi “Carica da URL” per rivedere i canali, oppure riparti da “Continua a guardare”.");
+}
+function saveAllPositions(){
+  try{saveYtPosition(true)}catch(e){}
+  try{saveIptvPosition(true)}catch(e){}
+  try{flushHistorySync()}catch(e){}
+  try{pushSettings()}catch(e){}
+}
+document.addEventListener("visibilitychange",function(){
+  if(document.visibilityState==="hidden")saveAllPositions();
+});
+window.addEventListener("pagehide",saveAllPositions);
+window.addEventListener("beforeunload",saveAllPositions);
+
+/* ---------- help accordion ---------- */
+$$(".faq").forEach(function(item){
+  var btn=$("button",item), body=$(".body",item);
+  function sync(){
+    body.style.maxHeight=item.classList.contains("open")?body.scrollHeight+"px":"0px";
+    btn.setAttribute("aria-expanded",String(item.classList.contains("open")));
+  }
+  btn.addEventListener("click",function(){
+    var willOpen=!item.classList.contains("open");
+    $$(".faq").forEach(function(other){
+      other.classList.remove("open");
+      $(".body",other).style.maxHeight="0px";
+      $("button",other).setAttribute("aria-expanded","false");
+    });
+    if(willOpen)item.classList.add("open");
+    sync();
+  });
+  sync();
+});
+window.addEventListener("resize",function(){
+  $$(".faq.open .body").forEach(function(b){b.style.maxHeight=b.scrollHeight+"px"});
+});
+})();
+
+</script>
+</body>
+</html>
